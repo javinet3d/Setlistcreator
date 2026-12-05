@@ -1,21 +1,33 @@
-const CACHE_NAME = 'setlist-manager-pwa-v2';
+const CACHE_NAME = 'setlist-manager-pwa-v3';
 const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './icon-192.png',
   './icon-512.png',
-  './icon-maskable-512.png',
+  './icon-maskable-512.png'
+];
+const CDN_ASSETS = [
   'https://cdn.tailwindcss.com'
 ];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      return Promise.allSettled(
+    caches.open(CACHE_NAME).then(async (cache) => {
+      await Promise.allSettled(
         CORE_ASSETS.map((url) =>
           cache.add(new Request(url, { cache: 'reload' })).catch(() => null)
         )
+      );
+      await Promise.allSettled(
+        CDN_ASSETS.map(async (url) => {
+          try {
+            const resp = await fetch(new Request(url, { mode: 'no-cors', cache: 'reload' }));
+            if (resp) await cache.put(url, resp);
+          } catch (e) {
+            // Ignorar si se instala sin red
+          }
+        })
       );
     }).then(() => self.skipWaiting())
   );
@@ -39,7 +51,7 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(req.url);
 
-  // Firebase Realtime Database y setlists.json: red primero y respuesta controlada si está offline
+  // Excluir peticiones de API/base de datos en la nube (Firebase Realtime Database y setlists.json)
   if (
     url.hostname.includes('firebaseio.com') ||
     url.hostname.includes('firebasedatabase.app') ||
@@ -56,23 +68,29 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Navegación HTML (abrir PWA instalada sin conexión): servir index.html desde caché si no hay red
+  // Navegación HTML: red con actualización o respaldo garantizado desde caché
   if (req.mode === 'navigate') {
     event.respondWith(
       fetch(req)
         .then((networkResponse) => {
           if (networkResponse && networkResponse.status === 200) {
             const clone = networkResponse.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', clone));
+            caches.open(CACHE_NAME).then((cache) => {
+              cache.put('./index.html', clone.clone());
+              cache.put('./', clone);
+            });
           }
           return networkResponse;
         })
-        .catch(() => caches.match('./index.html').then((r) => r || caches.match('./')))
+        .catch(async () => {
+          return (await caches.match('./index.html', { ignoreSearch: true })) ||
+                 (await caches.match('./', { ignoreSearch: true }));
+        })
     );
     return;
   }
 
-  // Resto de recursos estáticos (Tailwind CDN, iconos, manifest): Cache-First con actualización en segundo plano
+  // Cache-First con ignoreSearch: true y stale-while-revalidate para recursos estáticos y CDN
   event.respondWith(
     caches.match(req, { ignoreSearch: true }).then((cachedResponse) => {
       const networkFetch = fetch(req)
