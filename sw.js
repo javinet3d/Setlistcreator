@@ -1,4 +1,4 @@
-const CACHE_NAME = 'setlist-manager-pwa-v3';
+const CACHE_NAME = 'setlist-manager-pwa-v4';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -24,9 +24,7 @@ self.addEventListener('install', (event) => {
           try {
             const resp = await fetch(new Request(url, { mode: 'no-cors', cache: 'reload' }));
             if (resp) await cache.put(url, resp);
-          } catch (e) {
-            // Ignorar si se instala sin red
-          }
+          } catch (e) {}
         })
       );
     }).then(() => self.skipWaiting())
@@ -51,7 +49,6 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(req.url);
 
-  // Excluir peticiones de API/base de datos en la nube (Firebase Realtime Database y setlists.json)
   if (
     url.hostname.includes('firebaseio.com') ||
     url.hostname.includes('firebasedatabase.app') ||
@@ -68,7 +65,6 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Navegación HTML: red con actualización o respaldo garantizado desde caché
   if (req.mode === 'navigate') {
     event.respondWith(
       fetch(req)
@@ -90,7 +86,6 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Cache-First con ignoreSearch: true y stale-while-revalidate para recursos estáticos y CDN
   event.respondWith(
     caches.match(req, { ignoreSearch: true }).then((cachedResponse) => {
       const networkFetch = fetch(req)
