@@ -1,5 +1,5 @@
-const CACHE_NAME = 'setlist-manager-pwa-v4';
-const CORE_ASSETS = [
+const CACHE_NAME = 'setlist-manager-pwa-v3';
+const ASSETS_TO_CACHE = [
   './',
   './index.html',
   './manifest.json',
@@ -7,40 +7,23 @@ const CORE_ASSETS = [
   './icon-512.png',
   './icon-maskable-512.png'
 ];
-const CDN_ASSETS = [
-  'https://cdn.tailwindcss.com'
-];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then(async (cache) => {
-      await Promise.allSettled(
-        CORE_ASSETS.map((url) =>
-          cache.add(new Request(url, { cache: 'reload' })).catch(() => null)
-        )
-      );
-      await Promise.allSettled(
-        CDN_ASSETS.map(async (url) => {
-          try {
-            const resp = await fetch(new Request(url, { mode: 'no-cors', cache: 'reload' }));
-            if (resp) await cache.put(url, resp);
-          } catch (e) {}
-        })
-      );
-    }).then(() => self.skipWaiting())
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS_TO_CACHE))
   );
+  self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
       Promise.all(
-        keys
-          .filter((key) => key !== CACHE_NAME)
-          .map((key) => caches.delete(key))
+        keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))
       )
-    ).then(() => self.clients.claim())
+    )
   );
+  self.clients.claim();
 });
 
 self.addEventListener('fetch', (event) => {
@@ -48,57 +31,25 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
 
   const url = new URL(req.url);
-
-  if (
-    url.hostname.includes('firebaseio.com') ||
-    url.hostname.includes('firebasedatabase.app') ||
-    url.pathname.endsWith('setlists.json')
-  ) {
-    event.respondWith(
-      fetch(req).catch(() =>
-        new Response(JSON.stringify({ offline: true }), {
-          status: 503,
-          headers: { 'Content-Type': 'application/json' }
-        })
-      )
-    );
+  // Nunca cachear peticiones dinámicas a Firebase Realtime Database
+  if (url.hostname.includes('firebasedatabase.app') || url.hostname.includes('firebaseio.com')) {
     return;
   }
 
-  if (req.mode === 'navigate') {
-    event.respondWith(
-      fetch(req)
-        .then((networkResponse) => {
-          if (networkResponse && networkResponse.status === 200) {
-            const clone = networkResponse.clone();
-            caches.open(CACHE_NAME).then((cache) => {
-              cache.put('./index.html', clone.clone());
-              cache.put('./', clone);
-            });
-          }
-          return networkResponse;
-        })
-        .catch(async () => {
-          return (await caches.match('./index.html', { ignoreSearch: true })) ||
-                 (await caches.match('./', { ignoreSearch: true }));
-        })
-    );
-    return;
-  }
-
+  // Cache-First estricto con actualización en segundo plano para recursos estáticos
   event.respondWith(
     caches.match(req, { ignoreSearch: true }).then((cachedResponse) => {
-      const networkFetch = fetch(req)
+      const fetchPromise = fetch(req)
         .then((networkResponse) => {
-          if (networkResponse && (networkResponse.status === 200 || networkResponse.type === 'opaque')) {
-            const clone = networkResponse.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(req, clone));
+          if (networkResponse && networkResponse.status === 200 && url.origin === self.location.origin) {
+            const copy = networkResponse.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
           }
           return networkResponse;
         })
         .catch(() => cachedResponse);
 
-      return cachedResponse || networkFetch;
+      return cachedResponse || fetchPromise;
     })
   );
 });

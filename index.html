@@ -9,379 +9,1173 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Setlist">
+  <meta name="apple-mobile-web-app-title" content="SetlistManager">
   <link rel="manifest" href="./manifest.json">
   <link rel="apple-touch-icon" href="./icon-192.png">
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2300d2ff'/%3E%3Cstop offset='50%25' stop-color='%23ff4b7d'/%3E%3Cstop offset='100%25' stop-color='%23ffb800'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='url(%23g)'/%3E%3Crect x='5' y='9' width='9' height='2.4' rx='1.2' fill='%23ffe640'/%3E%3Crect x='5' y='14' width='7.5' height='2.4' rx='1.2' fill='%2310ebaf'/%3E%3Ccircle cx='14' cy='23' r='3' fill='%23ffffff'/%3E%3Ccircle cx='23' cy='21' r='3' fill='%23ffffff'/%3E%3Cpath d='M16.2 9v14M25.2 7v14M16.2 9l9-2' stroke='%23ffffff' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
-  <script src="https://cdn.tailwindcss.com"></script>
   <style>
-    html, body {
-      width: 100%;
-      max-width: 100vw;
-      overflow-x: hidden;
-      box-sizing: border-box;
+    :root {
+      --font-scale: 1;
+      --slate-950: #020617;
+      --slate-900: #0f172a;
+      --slate-800: #1e293b;
+      --slate-700: #334155;
+      --slate-600: #475569;
+      --slate-500: #64748b;
+      --slate-400: #94a3b8;
+      --slate-300: #cbd5e1;
+      --slate-200: #e2e8f0;
+      --slate-100: #f1f5f9;
+      --emerald-950: #022c22;
+      --emerald-800: #065f46;
+      --emerald-600: #059669;
+      --emerald-500: #10b981;
+      --emerald-400: #34d399;
+      --emerald-300: #6ee7b7;
+      --amber-400: #fbbf24;
+      --amber-300: #fcd34d;
+      --orange-400: #fb923c;
+      --cyan-400: #22d3ee;
+      --sky-300: #7dd3fc;
+      --rose-400: #fb7185;
+      --purple-400: #c084fc;
     }
+
     *, *::before, *::after {
       box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
     }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      max-width: 100vw;
+      min-height: 100vh;
+      overflow-x: hidden;
+      background-color: var(--slate-950);
+      color: var(--slate-100);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    /* MARCA DE AGUA DE FONDO */
+    .watermark-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    #bgWatermark {
+      width: 85vw;
+      max-width: 520px;
+      aspect-ratio: 1 / 1;
+      border-radius: 50%;
+      opacity: 0.08;
+      background-position: center;
+      background-repeat: no-repeat;
+      background-size: contain;
+      transition: background-image 0.35s ease;
+    }
+
+    /* CABECERA STICKY */
+    header.app-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      width: 100%;
+      background: rgba(15, 23, 42, 0.96);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--slate-800);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+    }
+
+    .container {
+      max-width: 880px;
+      width: 100%;
+      margin: 0 auto;
+      padding-left: 10px;
+      padding-right: 10px;
+    }
+
+    .header-row-1 {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding-top: 8px;
+      padding-bottom: 6px;
+    }
+
+    .brand-btn {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: none;
+      border: none;
+      padding: 2px;
+      cursor: pointer;
+      color: var(--slate-100);
+      shrink: 0;
+      flex-shrink: 0;
+    }
+
+    .brand-btn img {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .brand-title {
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    @media (max-width: 480px) {
+      .brand-title { display: none; }
+    }
+
+    .v-divider {
+      width: 1px;
+      height: 20px;
+      background: var(--slate-800);
+      flex-shrink: 0;
+    }
+
+    .band-selector-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    #bandAvatar {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background-color: var(--slate-800);
+      border: 1px solid var(--slate-700);
+      background-position: center;
+      background-size: contain;
+      background-repeat: no-repeat;
+      flex-shrink: 0;
+    }
+
+    select.band-select {
+      width: 100%;
+      min-width: 0;
+      background: var(--slate-800);
+      color: var(--emerald-400);
+      font-weight: 700;
+      font-size: calc(14px * var(--font-scale));
+      border: 1px solid var(--slate-700);
+      border-radius: 8px;
+      padding: 5px 8px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    select.band-select:focus {
+      border-color: var(--emerald-500);
+    }
+
+    .header-right-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+      position: relative;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      border-radius: 7px;
+      font-weight: 600;
+      font-size: 12px;
+      padding: 5px 9px;
+      border: 1px solid var(--slate-700);
+      background: var(--slate-800);
+      color: var(--slate-200);
+      cursor: pointer;
+      transition: transform 0.08s ease, background-color 0.15s ease, opacity 0.15s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.96);
+    }
+
+    .btn:disabled {
+      opacity: 0.35;
+      pointer-events: none;
+    }
+
+    .btn-emerald {
+      background: var(--emerald-600);
+      border-color: var(--emerald-500);
+      color: #ffffff;
+    }
+
+    .btn-emerald:hover {
+      background: var(--emerald-500);
+    }
+
+    .btn-amber {
+      background: var(--amber-400);
+      border-color: var(--amber-300);
+      color: var(--slate-950);
+      font-weight: 700;
+    }
+
+    .btn-icon {
+      padding: 6px;
+    }
+
+    /* MENÚ DESPLEGABLE */
+    .dropdown-menu {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 6px);
+      width: 270px;
+      max-width: 92vw;
+      max-height: 82vh;
+      overflow-y: auto;
+      background: var(--slate-900);
+      border: 1px solid var(--slate-700);
+      border-radius: 12px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.75);
+      padding: 6px 0;
+      z-index: 60;
+    }
+
+    .menu-section-title {
+      padding: 6px 12px 4px;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--slate-400);
+    }
+
+    .font-scale-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px 8px;
+    }
+
+    .font-scale-controls .btn {
+      flex: 1;
+      padding: 5px 6px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .menu-divider {
+      height: 1px;
+      background: var(--slate-800);
+      margin: 4px 0;
+    }
+
+    .menu-item {
+      width: 100%;
+      background: none;
+      border: none;
+      color: var(--slate-200);
+      padding: 8px 12px;
+      font-size: 12.5px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .menu-item:hover {
+      background: var(--slate-800);
+    }
+
+    /* FILA 2 CABECERA */
+    .header-row-2 {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding-bottom: 7px;
+    }
+
+    .sync-badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 6px;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      background: rgba(16, 185, 129, 0.12);
+      color: var(--emerald-400);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .sync-badge.pending {
+      border-color: rgba(251, 191, 36, 0.45);
+      background: rgba(251, 191, 36, 0.12);
+      color: var(--amber-300);
+    }
+
+    .sync-badge.offline {
+      border-color: var(--slate-700);
+      background: var(--slate-800);
+      color: var(--slate-300);
+    }
+
+    .sync-badge.syncing {
+      border-color: rgba(125, 211, 252, 0.45);
+      background: rgba(125, 211, 252, 0.12);
+      color: var(--sky-300);
+    }
+
+    .quick-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    /* FILA 3 SELECTOR REPERTORIO */
+    .setlist-bar {
+      background: rgba(2, 6, 23, 0.72);
+      border-top: 1px solid var(--slate-800);
+      padding: 6px 0;
+    }
+
+    .setlist-bar-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .setlist-label {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--slate-500);
+      flex-shrink: 0;
+    }
+
+    select.setlist-select {
+      flex: 1;
+      min-width: 0;
+      max-width: 340px;
+      background: var(--slate-900);
+      color: var(--slate-200);
+      border: 1px solid var(--slate-800);
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: calc(12px * var(--font-scale));
+      font-weight: 500;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .link-btn {
+      background: none;
+      border: none;
+      color: var(--slate-400);
+      font-size: 11.5px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      padding: 3px 6px;
+      border-radius: 5px;
+    }
+
+    .link-btn:hover {
+      color: var(--emerald-400);
+      background: rgba(30, 41, 59, 0.5);
+    }
+
+    /* PANEL MÉTRICAS EN VIVO */
+    .metrics-section {
+      position: relative;
+      z-index: 10;
+      padding-top: 10px;
+      padding-bottom: 4px;
+    }
+
+    .metrics-card {
+      background: rgba(15, 23, 42, 0.86);
+      border: 1px solid var(--slate-800);
+      border-radius: 12px;
+      padding: 10px;
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 8px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 560px) {
+      .metrics-card {
+        grid-template-columns: 1fr 1fr;
+      }
+      .metrics-bulk-actions {
+        grid-column: span 2;
+        flex-direction: row !important;
+      }
+    }
+
+    .metric-box {
+      background: rgba(2, 6, 23, 0.72);
+      border: 1px solid var(--slate-800);
+      border-radius: 8px;
+      padding: 7px 8px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .metric-box.stage {
+      border-color: rgba(16, 185, 129, 0.35);
+    }
+
+    .metric-title {
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--slate-400);
+    }
+
+    .metric-box.stage .metric-title {
+      color: var(--emerald-400);
+    }
+
+    .metric-value {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: calc(21px * min(var(--font-scale), 1.3));
+      font-weight: 900;
+      color: var(--slate-200);
+      line-height: 1.2;
+      margin: 2px 0;
+    }
+
+    .metric-box.stage .metric-value {
+      color: var(--emerald-300);
+    }
+
+    .metric-sub {
+      font-size: 10.5px;
+      color: var(--slate-400);
+    }
+
+    .metrics-bulk-actions {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .metrics-bulk-actions .btn {
+      width: 100%;
+      font-size: 11px;
+      padding: 5px 10px;
+    }
+
+    /* LISTA DE CANCIONES */
+    main.tracks-main {
+      position: relative;
+      z-index: 10;
+      flex: 1;
+      padding-top: 6px;
+      padding-bottom: 36px;
+    }
+
+    .track-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .track-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 8px 9px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid var(--slate-800);
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .track-item:hover {
+      background: rgba(30, 41, 59, 0.85);
+    }
+
+    .track-item.unchecked {
+      opacity: 0.68;
+    }
+
+    .drag-ghost {
+      opacity: 0.4;
+      background: var(--slate-700) !important;
+      border-color: var(--emerald-500) !important;
+    }
+
+    .drag-target-indicator {
+      border-top: 2px solid var(--emerald-400) !important;
+    }
+
+    .track-left {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding-top: 2px;
+      flex-shrink: 0;
+    }
+
+    .drag-handle {
+      background: none;
+      border: none;
+      color: var(--slate-500);
+      padding: 2px;
+      cursor: grab;
+      touch-action: none;
+      display: flex;
+      align-items: center;
+    }
+
+    .drag-handle:hover {
+      color: var(--slate-300);
+    }
+
+    .track-num {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: calc(11px * var(--font-scale));
+      font-weight: 700;
+      color: var(--slate-500);
+      min-width: 18px;
+      text-align: right;
+    }
+
+    .track-checkbox {
+      width: 17px;
+      height: 17px;
+      accent-color: var(--emerald-500);
+      cursor: pointer;
+    }
+
+    .track-body {
+      flex: 1;
+      min-width: 0;
+      cursor: pointer;
+    }
+
+    .track-title {
+      font-size: calc(14px * var(--font-scale));
+      font-weight: 700;
+      color: var(--slate-100);
+      line-height: 1.28;
+      word-break: break-word;
+    }
+
+    .track-item.unchecked .track-title {
+      color: var(--slate-400);
+    }
+
+    .track-meta {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 3px;
+    }
+
+    .duration-pill {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: calc(11px * var(--font-scale));
+      font-weight: 700;
+      color: var(--emerald-400);
+      background: rgba(2, 44, 34, 0.85);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      padding: 1px 6px;
+      border-radius: 4px;
+    }
+
+    .track-artist {
+      font-size: calc(12px * var(--font-scale));
+      color: var(--slate-400);
+    }
+
+    /* BLOQUE DE COMENTARIOS POR CANCIÓN */
+    .track-comments-box {
+      margin-top: 6px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      background: rgba(2, 6, 23, 0.78);
+      border: 1px solid var(--slate-700);
+    }
+
+    .track-comments-label {
+      font-size: calc(9.5px * var(--font-scale));
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--amber-300);
+      margin-bottom: 2px;
+    }
+
+    .track-comments-text {
+      font-size: calc(12px * var(--font-scale));
+      line-height: 1.38;
+      color: var(--slate-300);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .track-actions {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+
+    .icon-action-btn {
+      background: none;
+      border: none;
+      color: var(--slate-400);
+      padding: 5px;
+      border-radius: 6px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+    }
+
+    .icon-action-btn:hover {
+      background: var(--slate-800);
+      color: var(--emerald-400);
+    }
+
+    .icon-action-btn.delete:hover {
+      color: var(--rose-400);
+    }
+
+    .empty-notice {
+      text-align: center;
+      padding: 44px 16px;
+      color: var(--slate-500);
+      font-size: calc(13px * var(--font-scale));
+    }
+
+    /* MODALES */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(0, 0, 0, 0.78);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+    }
+
+    .modal-card {
+      background: var(--slate-900);
+      border: 1px solid var(--slate-700);
+      border-radius: 14px;
+      width: 100%;
+      max-width: 440px;
+      max-height: 88vh;
+      display: flex;
+      flex-direction: column;
+      padding: 16px;
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.8);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--slate-800);
+      margin-bottom: 12px;
+    }
+
+    .modal-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--slate-100);
+      margin: 0;
+    }
+
+    .modal-close {
+      background: none;
+      border: none;
+      color: var(--slate-400);
+      font-size: 22px;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .modal-body {
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 12.5px;
+      color: var(--slate-300);
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--slate-400);
+      margin-bottom: 4px;
+    }
+
+    .form-input, .form-textarea {
+      width: 100%;
+      background: var(--slate-950);
+      border: 1px solid var(--slate-700);
+      border-radius: 8px;
+      padding: 8px 10px;
+      color: #ffffff;
+      font-size: 13px;
+      font-family: inherit;
+      outline: none;
+    }
+
+    .form-textarea {
+      min-height: 92px;
+      resize: vertical;
+      line-height: 1.4;
+    }
+
+    .form-input:focus, .form-textarea:focus {
+      border-color: var(--emerald-500);
+    }
+
+    .modal-footer {
+      margin-top: 14px;
+      padding-top: 10px;
+      border-top: 1px solid var(--slate-800);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .setlist-row-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--slate-800);
+      background: rgba(2, 6, 23, 0.65);
+    }
+
+    .setlist-row-item.active {
+      border-color: var(--emerald-500);
+      background: rgba(2, 44, 34, 0.35);
+    }
+
+    .toast-banner {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 100;
+      background: var(--slate-900);
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      color: var(--emerald-300);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 9px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.75);
+      max-width: 90vw;
+      text-align: center;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* IMPRESIÓN / PDF */
     @media print {
-      body { background: white !important; color: black !important; }
-      .no-print { display: none !important; }
-      .print-watermark { display: none !important; }
-      .track-item { break-inside: avoid; border: 1px solid #ddd !important; background: white !important; color: black !important; margin-bottom: 4px !important; padding: 4px 8px !important; }
-      .text-slate-300, .text-slate-400, .text-slate-100 { color: #111 !important; }
-      .bg-emerald-500\/10, .bg-slate-800\/60 { background: transparent !important; }
+      body {
+        background: #ffffff !important;
+        color: #111111 !important;
+      }
+      .no-print, .watermark-layer, .toast-banner, .modal-backdrop {
+        display: none !important;
+      }
+      .metrics-card {
+        background: #f8fafc !important;
+        border: 1px solid #cbd5e1 !important;
+        color: #111111 !important;
+      }
+      .metric-box {
+        background: #ffffff !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+      .metric-title, .metric-value, .metric-sub {
+        color: #111111 !important;
+      }
+      .track-item {
+        break-inside: avoid;
+        background: #ffffff !important;
+        border: 1px solid #cbd5e1 !important;
+        margin-bottom: 6px !important;
+      }
+      .track-title, .track-artist, .track-num {
+        color: #111111 !important;
+      }
+      .duration-pill {
+        background: #f1f5f9 !important;
+        color: #111111 !important;
+        border: 1px solid #94a3b8 !important;
+      }
+      .track-comments-box {
+        background: #f8fafc !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+      .track-comments-label, .track-comments-text {
+        color: #1e293b !important;
+      }
     }
-    .custom-scrollbar::-webkit-scrollbar { width: 6px; }
-    .custom-scrollbar::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.6); }
-    .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(71, 85, 105, 0.8); border-radius: 3px; }
-    .drag-ghost { opacity: 0.35; transform: scale(0.98); background: #334155 !important; }
-    .drag-target-indicator { border-top: 2px solid #10b981 !important; }
   </style>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen relative flex flex-col font-sans select-none antialiased overflow-x-hidden">
+<body>
 
-  <!-- MARCA DE AGUA DE FONDO (LOGO REAL POR GRUPO) -->
-  <div class="fixed inset-0 pointer-events-none flex items-center justify-center z-0 overflow-hidden print-watermark">
-    <div id="bgWatermark" class="w-[85vw] max-w-[550px] aspect-square rounded-full transition-all duration-500 opacity-[0.07] bg-center bg-no-repeat bg-contain filter contrast-125"></div>
+  <!-- MARCA DE AGUA DE FONDO -->
+  <div class="watermark-layer no-print">
+    <div id="bgWatermark"></div>
   </div>
 
-  <!-- CABECERA PRINCIPAL RESPONSIVE (AJUSTE EXACTO AL ANCHO DE PANTALLA) -->
-  <header class="sticky top-0 z-40 w-full bg-slate-900/95 backdrop-blur-md border-b border-slate-800 shadow-lg no-print">
-    <!-- FILA 1: IDENTIDAD APP + SELECTOR DE GRUPO + MENÚ -->
-    <div class="max-w-4xl w-full mx-auto px-2.5 sm:px-3 pt-2 pb-1.5 flex items-center gap-2 min-w-0">
-      <!-- Icono y título de la app (abre ayuda e instrucciones) -->
-      <button onclick="openHelpModal()" class="flex items-center gap-1.5 shrink-0 text-left group focus:outline-none" title="Setlist Manager - Ver descripción e instrucciones de uso">
-        <img src="./icon-192.png" alt="Setlist Manager" class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg shadow border border-white/10 group-hover:scale-105 transition-transform">
-        <span class="hidden sm:inline text-xs font-extrabold tracking-tight text-slate-100 group-hover:text-amber-300 transition-colors">Setlist Manager</span>
-      </button>
-
-      <div class="h-5 w-px bg-slate-800 shrink-0"></div>
-
-      <!-- Avatar y Selector de Banda (ocupa el espacio central disponible sin desbordar) -->
-      <div class="flex items-center gap-1.5 flex-1 min-w-0">
-        <div id="bandAvatar" class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-slate-800 border border-slate-700 bg-center bg-contain bg-no-repeat shrink-0 shadow-inner"></div>
-        <select id="bandSelect" onchange="changeBand(this.value)" class="w-full min-w-0 truncate bg-slate-800 text-xs sm:text-sm font-bold text-emerald-400 hover:text-emerald-300 border border-slate-700 rounded px-2 py-1 focus:outline-none focus:ring-1 focus:ring-emerald-500 cursor-pointer">
-          <option value="april_crew">April Crew</option>
-          <option value="local_13">Local 13</option>
-          <option value="underground_escape">Underground Escape</option>
-        </select>
-      </div>
-
-      <!-- Botón Instalar App + Menú 3 puntos -->
-      <div class="flex items-center gap-1.5 shrink-0">
-        <button id="installPwaBtn" onclick="installPwa()" class="hidden bg-amber-500 hover:bg-amber-400 text-slate-950 text-[11px] sm:text-xs font-bold px-2 py-1 rounded shadow flex items-center gap-1 active:scale-95 transition" title="Instalar aplicación en el dispositivo">
-          <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
-          <span>Instalar</span>
+  <!-- CABECERA PRINCIPAL -->
+  <header class="app-header no-print">
+    <div class="container">
+      <!-- FILA 1: IDENTIDAD APP + SELECTOR DE GRUPO + MENÚ -->
+      <div class="header-row-1">
+        <button class="brand-btn" onclick="openHelpModal()" title="Setlist Manager - Ayuda e instrucciones">
+          <img src="./icon-192.png" alt="SetlistManager">
+          <span class="brand-title">SetlistManager</span>
         </button>
 
-        <!-- MENÚ DESPLEGABLE SUPERIOR DERECHO -->
-        <div class="relative">
-          <button id="menuToggleBtn" onclick="toggleDropdownMenu(event)" class="bg-slate-800 hover:bg-slate-700 text-slate-200 p-1.5 rounded border border-slate-700 flex items-center justify-center active:scale-95 transition" title="Menú de opciones">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z"></path></svg>
+        <div class="v-divider"></div>
+
+        <div class="band-selector-wrap">
+          <div id="bandAvatar"></div>
+          <select id="bandSelect" class="band-select" onchange="changeBand(this.value)">
+            <option value="april_crew">April Crew</option>
+            <option value="local_13">Local 13</option>
+            <option value="underground_escape">Underground Escape</option>
+          </select>
+        </div>
+
+        <div class="header-right-actions">
+          <button id="installPwaBtn" class="btn btn-amber hidden" onclick="installPwa()" title="Instalar aplicación">
+            <span>Instalar</span>
           </button>
 
-          <!-- Ventana flotante de menú -->
-          <div id="actionMenu" class="hidden absolute right-0 mt-2 w-64 bg-slate-900 border border-slate-700 rounded-lg shadow-2xl py-1 z-50 text-xs">
-            <div class="px-3 py-1.5 border-b border-slate-800 text-[10px] uppercase font-bold text-slate-400">Nube Firebase</div>
+          <button id="menuToggleBtn" class="btn btn-icon" onclick="toggleDropdownMenu(event)" title="Menú de opciones">
+            <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z"/></svg>
+          </button>
 
-            <button onclick="syncFromFirebase(true); hideDropdownMenu();" class="w-full text-left px-3 py-2 hover:bg-slate-800 flex items-center gap-2 text-slate-200">
-              <svg class="w-4 h-4 text-amber-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+          <!-- MENÚ DESPLEGABLE -->
+          <div id="actionMenu" class="dropdown-menu hidden">
+            <div class="menu-section-title" id="fontScaleHeader">Tamaño de letra (100%)</div>
+            <div class="font-scale-controls">
+              <button id="btnFontDec" class="btn" onclick="decreaseFontScale()" title="Reducir tamaño de letra">A-</button>
+              <button class="btn" onclick="resetFontScale()" title="Restaurar tamaño normal">100%</button>
+              <button id="btnFontInc" class="btn" onclick="increaseFontScale()" title="Aumentar tamaño de letra">A+</button>
+            </div>
+
+            <div class="menu-divider"></div>
+            <div class="menu-section-title">Nube Firebase</div>
+
+            <button class="menu-item" onclick="syncFromFirebase(true); hideDropdownMenu();">
+              <span style="color:#fbbf24;">&#8635;</span>
               <span>Sincronizar desde Firebase</span>
             </button>
 
-            <button onclick="openFirebaseModal()" class="w-full text-left px-3 py-2 hover:bg-slate-800 flex items-center gap-2 text-slate-200">
-              <svg class="w-4 h-4 text-orange-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.879 16.121A3 3 0 1012.015 11L11 14H9c0 .768.293 1.536.879 2.121z"></path></svg>
+            <button class="menu-item" onclick="openFirebaseModal()">
+              <span style="color:#fb923c;">&#9729;</span>
               <span>Configurar URL Firebase</span>
             </button>
 
-            <div class="border-t border-slate-800 my-1"></div>
-            <div class="px-3 py-1 text-[10px] uppercase font-bold text-slate-400">Copia JSON (Backup)</div>
+            <div class="menu-divider"></div>
+            <div class="menu-section-title">Copia JSON (Backup)</div>
 
-            <button onclick="downloadMasterJson()" class="w-full text-left px-3 py-2 hover:bg-slate-800 flex items-center gap-2 text-slate-200">
-              <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+            <button class="menu-item" onclick="downloadMasterJson()">
+              <span style="color:#34d399;">&#8681;</span>
               <span>Descargar setlists.json</span>
             </button>
 
-            <button onclick="loadFromServerJson(true); hideDropdownMenu();" class="w-full text-left px-3 py-2 hover:bg-slate-800 flex items-center gap-2 text-slate-200">
-              <svg class="w-4 h-4 text-cyan-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M9 19l3 3m0 0l3-3m-3 3V10"></path></svg>
+            <button class="menu-item" onclick="loadFromServerJson(true); hideDropdownMenu();">
+              <span style="color:#22d3ee;">&#9729;</span>
               <span>Cargar ./setlists.json local</span>
             </button>
 
-            <button onclick="triggerJsonImport()" class="w-full text-left px-3 py-2 hover:bg-slate-800 flex items-center gap-2 text-slate-200">
-              <svg class="w-4 h-4 text-teal-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+            <button class="menu-item" onclick="triggerJsonImport()">
+              <span style="color:#2dd4bf;">&#8679;</span>
               <span>Importar archivo .json</span>
             </button>
 
-            <div class="border-t border-slate-800 my-1"></div>
-            <div class="px-3 py-1 text-[10px] uppercase font-bold text-slate-400">Listas y TXT</div>
+            <div class="menu-divider"></div>
+            <div class="menu-section-title">Listas y TXT</div>
 
-            <button onclick="triggerTxtImport()" class="w-full text-left px-3 py-2 hover:bg-slate-800 flex items-center gap-2 text-slate-200">
-              <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+            <button class="menu-item" onclick="triggerTxtImport()">
+              <span style="color:#34d399;">&#128196;</span>
               <span>Importar TXT (1 o varios)</span>
             </button>
 
-            <button onclick="exportTxt()" class="w-full text-left px-3 py-2 hover:bg-slate-800 flex items-center gap-2 text-slate-200">
-              <svg class="w-4 h-4 text-blue-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+            <button class="menu-item" onclick="exportTxt()">
+              <span style="color:#7dd3fc;">&#8618;</span>
               <span>Exportar lista actual a TXT</span>
             </button>
 
-            <button onclick="openSetlistsModal()" class="w-full text-left px-3 py-2 hover:bg-slate-800 flex items-center gap-2 text-slate-200">
-              <svg class="w-4 h-4 text-amber-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
+            <button class="menu-item" onclick="openSetlistsModal()">
+              <span style="color:#fbbf24;">&#9776;</span>
               <span>Administrar Repertorios</span>
             </button>
 
-            <button onclick="window.print(); hideDropdownMenu();" class="w-full text-left px-3 py-2 hover:bg-slate-800 flex items-center gap-2 text-slate-200">
-              <svg class="w-4 h-4 text-purple-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4H7v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
+            <button class="menu-item" onclick="window.print(); hideDropdownMenu();">
+              <span style="color:#c084fc;">&#128424;</span>
               <span>Imprimir / PDF</span>
             </button>
 
-            <div class="border-t border-slate-800 my-1"></div>
+            <div class="menu-divider"></div>
 
-            <button onclick="openHelpModal(); hideDropdownMenu();" class="w-full text-left px-3 py-2 hover:bg-slate-800 flex items-center gap-2 text-amber-300 font-medium">
-              <svg class="w-4 h-4 text-amber-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+            <button class="menu-item" style="color:#fcd34d; font-weight:600;" onclick="openHelpModal(); hideDropdownMenu();">
+              <span>&#9432;</span>
               <span>Ayuda e Instrucciones</span>
             </button>
           </div>
         </div>
       </div>
-    </div>
 
-    <!-- FILA 2: ESTADO DE SINCRONIZACIÓN Y ACCIONES RÁPIDAS -->
-    <div class="max-w-4xl w-full mx-auto px-2.5 sm:px-3 pb-2 flex items-center justify-between gap-1.5 min-w-0">
-      <span id="saveStatusBadge" class="text-[10px] sm:text-xs font-semibold px-2 py-0.5 rounded border border-emerald-500/30 bg-emerald-500/10 text-emerald-400 transition-colors truncate">
-        Guardado
-      </span>
+      <!-- FILA 2: ESTADO SINCRONIZACIÓN + ACCIONES RÁPIDAS -->
+      <div class="header-row-2">
+        <span id="saveStatusBadge" class="sync-badge">Sincronizado</span>
 
-      <div class="flex items-center gap-1.5 shrink-0">
-        <!-- Botón Deshacer (Undo) -->
-        <button id="undoBtn" onclick="undoLastAction()" disabled class="bg-slate-800 hover:bg-slate-700 disabled:opacity-35 disabled:pointer-events-none text-slate-200 text-[11px] sm:text-xs font-medium px-2 py-1 rounded border border-slate-700 flex items-center gap-1 active:scale-95 transition" title="Deshacer último cambio (Ctrl+Z)">
-          <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"></path></svg>
-          <span>Deshacer</span>
-        </button>
-
-        <!-- Botón Guardar en Firebase + Local -->
-        <button onclick="saveManual()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] sm:text-xs font-semibold px-2.5 py-1 rounded shadow flex items-center gap-1 active:scale-95 transition" title="Guardar en Firebase y navegador">
-          <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"></path></svg>
-          <span>Guardar</span>
-        </button>
-
-        <!-- Botón + Añadir Canción Directa -->
-        <button onclick="openAddModal()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] sm:text-xs font-medium px-2 py-1 rounded border border-slate-700 flex items-center gap-1 active:scale-95 transition" title="Añadir canción">
-          <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
-          <span>Tema</span>
-        </button>
+        <div class="quick-actions">
+          <button id="undoBtn" class="btn" onclick="undoLastAction()" disabled title="Deshacer último cambio (Ctrl+Z)">
+            <span>&#8630; Deshacer</span>
+          </button>
+          <button class="btn btn-emerald" onclick="saveManual()" title="Guardar en Firebase y navegador">
+            <span>Guardar</span>
+          </button>
+          <button class="btn" onclick="openAddModal()" title="Añadir canción">
+            <span>+ Tema</span>
+          </button>
+        </div>
       </div>
     </div>
 
     <!-- FILA 3: SELECTOR DE REPERTORIO -->
-    <div class="bg-slate-950/60 border-t border-slate-800/80 px-3 py-1.5">
-      <div class="max-w-4xl mx-auto flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2 min-w-0 flex-1">
-          <span class="text-[10px] uppercase font-bold tracking-wider text-slate-500 shrink-0">Repertorio:</span>
-          <select id="setlistSelect" onchange="switchSetlist(this.value)" class="bg-slate-900 text-xs text-slate-200 font-medium hover:text-white border border-slate-800 rounded px-2 py-0.5 focus:outline-none focus:ring-1 focus:ring-emerald-500 cursor-pointer truncate max-w-full flex-1 sm:max-w-xs">
-          </select>
+    <div class="setlist-bar">
+      <div class="container setlist-bar-inner">
+        <div style="display:flex; align-items:center; gap:8px; flex:1; min-width:0;">
+          <span class="setlist-label">Repertorio:</span>
+          <select id="setlistSelect" class="setlist-select" onchange="switchSetlist(this.value)"></select>
         </div>
-        <div class="flex items-center gap-2.5 shrink-0">
-          <button onclick="openSetlistsModal()" class="text-[11px] text-slate-400 hover:text-emerald-400 flex items-center gap-1 transition">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
-            <span>Gestionar</span>
-          </button>
-          <button onclick="openHelpModal()" class="text-[11px] text-slate-400 hover:text-amber-300 flex items-center gap-1 transition" title="Instrucciones de uso">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-            <span class="hidden sm:inline">Ayuda</span>
-          </button>
-        </div>
+        <button class="link-btn" onclick="openSetlistsModal()">Gestionar</button>
       </div>
     </div>
   </header>
 
-  <!-- PANEL SUPERIOR: MINUTAJE Y RESUMEN EN VIVO -->
-  <section class="relative z-10 max-w-4xl w-full mx-auto px-2.5 sm:px-3 pt-3 pb-1 min-w-0">
-    <div class="bg-slate-900/80 border border-slate-800/80 rounded-xl p-3 shadow-md grid grid-cols-2 sm:grid-cols-3 gap-2 text-center">
-      
-      <!-- Duración marcados (En Escenario) -->
-      <div class="bg-slate-950/60 border border-emerald-500/30 rounded-lg p-2 col-span-1">
-        <div class="text-[10px] uppercase font-bold tracking-wider text-emerald-400">En Escenario</div>
-        <div id="checkedTimeDisplay" class="text-xl sm:text-2xl font-black text-emerald-300 font-mono tracking-tight">00:00</div>
-        <div id="checkedCountDisplay" class="text-[10px] text-slate-400 font-medium">0 temas seleccionados</div>
-      </div>
+  <!-- PANEL SUPERIOR: MINUTAJE EN VIVO -->
+  <section class="metrics-section">
+    <div class="container">
+      <div class="metrics-card">
+        <div class="metric-box stage">
+          <div class="metric-title">En Escenario</div>
+          <div id="checkedTimeDisplay" class="metric-value">00:00</div>
+          <div id="checkedCountDisplay" class="metric-sub">0 de 0 temas</div>
+        </div>
 
-      <!-- Duración total lista -->
-      <div class="bg-slate-950/60 border border-slate-800 rounded-lg p-2 col-span-1">
-        <div class="text-[10px] uppercase font-bold tracking-wider text-slate-400">Total Repertorio</div>
-        <div id="totalTimeDisplay" class="text-xl sm:text-2xl font-bold text-slate-200 font-mono tracking-tight">00:00</div>
-        <div id="totalCountDisplay" class="text-[10px] text-slate-400 font-medium">0 canciones</div>
-      </div>
+        <div class="metric-box">
+          <div class="metric-title">Total Repertorio</div>
+          <div id="totalTimeDisplay" class="metric-value">00:00</div>
+          <div id="totalCountDisplay" class="metric-sub">0 temas en lista</div>
+        </div>
 
-      <!-- Acciones de marcado rápido -->
-      <div class="bg-slate-950/60 border border-slate-800 rounded-lg p-2 col-span-2 sm:col-span-1 flex flex-row sm:flex-col justify-center items-center gap-2 no-print">
-        <button onclick="toggleSelectAll(true)" class="text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1 rounded border border-slate-700 w-full active:scale-95 transition">
-          Marcar Todo
-        </button>
-        <button onclick="toggleSelectAll(false)" class="text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-slate-200 px-2.5 py-1 rounded border border-slate-700 w-full active:scale-95 transition">
-          Desmarcar Todo
-        </button>
+        <div class="metrics-bulk-actions no-print">
+          <button class="btn" onclick="toggleSelectAll(true)">Marcar Todo</button>
+          <button class="btn" onclick="toggleSelectAll(false)">Desmarcar Todo</button>
+        </div>
       </div>
-
     </div>
   </section>
 
   <!-- LISTA PRINCIPAL DE CANCIONES -->
-  <main class="relative z-10 max-w-4xl w-full mx-auto px-2.5 sm:px-3 py-2 flex-1 min-w-0">
-    <div id="trackListContainer" class="space-y-1">
-      <!-- Inserción dinámica por JS -->
-    </div>
-    <div id="emptyListNotice" class="hidden text-center py-12 text-slate-500 text-sm">
-      No hay temas en este repertorio. Usa el menú para importar un archivo TXT o añade temas manualmente.
+  <main class="tracks-main">
+    <div class="container">
+      <div id="trackListContainer" class="track-list"></div>
+      <div id="emptyListNotice" class="empty-notice hidden">
+        No hay temas en este repertorio. Usa el menú (⋮) para importar un archivo TXT o pulsa + Tema.
+      </div>
     </div>
   </main>
 
-  <!-- INPUTS OCULTOS PARA IMPORTAR TXT Y JSON -->
-  <input type="file" id="txtFileInput" accept=".txt" multiple class="hidden" onchange="handleTxtFilesSelected(event)">
+  <!-- INPUTS OCULTOS PARA ARCHIVOS -->
+  <input type="file" id="txtFileInput" accept=".txt,text/plain" multiple class="hidden" onchange="handleTxtFilesSelected(event)">
   <input type="file" id="jsonFileInput" accept=".json,application/json" class="hidden" onchange="handleJsonFileSelected(event)">
 
-  <!-- MODAL: CONFIGURAR FIREBASE REALTIME DATABASE -->
-  <div id="firebaseModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3">
-    <div class="bg-slate-900 border border-slate-700 w-full max-w-md rounded-xl shadow-2xl p-4">
-      <div class="flex items-center justify-between pb-3 border-b border-slate-800">
-        <h3 class="font-bold text-sm text-slate-200 flex items-center gap-2">
-          <span class="w-2 h-2 rounded-full bg-orange-400"></span>
-          <span>Conexión con Firebase Realtime Database</span>
-        </h3>
-        <button onclick="closeFirebaseModal()" class="text-slate-400 hover:text-white text-lg">&times;</button>
+  <!-- MODAL: CONFIGURAR FIREBASE -->
+  <div id="firebaseModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeFirebaseModal()">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title">Conexión con Firebase Realtime Database</h3>
+        <button class="modal-close" onclick="closeFirebaseModal()">&times;</button>
       </div>
-
-      <p class="text-[11px] text-slate-400 mt-2.5 leading-relaxed">
-        URL de tu Realtime Database. Al pulsar <strong class="text-slate-200">Guardar</strong>, los setlists se sincronizan en la nube para toda la banda sin pedir claves.
-      </p>
-
-      <div class="space-y-3 text-xs mt-3">
-        <div>
-          <label class="block text-slate-400 mb-1">URL de Firebase Realtime Database</label>
-          <input type="url" id="fbUrlInput" placeholder="https://setlist-manager-37c8f-default-rtdb.europe-west1.firebasedatabase.app/" class="w-full bg-slate-950 border border-slate-700 rounded p-2 text-white font-mono text-[11px] focus:ring-1 focus:ring-emerald-500 focus:outline-none">
+      <div class="modal-body">
+        <p style="margin:0; color:#94a3b8; font-size:12px; line-height:1.45;">
+          URL de tu Realtime Database. Al pulsar <strong style="color:#f1f5f9;">Guardar</strong>, los setlists se sincronizan en la nube para toda la banda sin pedir claves.
+        </p>
+        <div class="form-group">
+          <label for="fbUrlInput">URL de Firebase Realtime Database</label>
+          <input type="url" id="fbUrlInput" class="form-input" style="font-family:monospace; font-size:12px;" placeholder="https://setlist-manager-37c8f-default-rtdb.europe-west1.firebasedatabase.app">
         </div>
-        <div id="fbStatusMsg" class="text-[11px] text-slate-400 hidden"></div>
+        <div id="fbStatusMsg" class="hidden" style="font-size:11.5px;"></div>
       </div>
-
-      <div class="mt-4 flex flex-wrap justify-between gap-2 text-xs">
-        <button onclick="resetFirebaseUrl()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded">Restaurar URL por defecto</button>
-        <div class="flex gap-2">
-          <button onclick="closeFirebaseModal()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded">Cancelar</button>
-          <button onclick="saveFirebaseConfig()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded font-medium">Guardar y Sincronizar</button>
+      <div class="modal-footer" style="justify-content:space-between;">
+        <button class="btn" onclick="resetFirebaseUrl()">Restaurar URL por defecto</button>
+        <div style="display:flex; gap:8px;">
+          <button class="btn" onclick="closeFirebaseModal()">Cancelar</button>
+          <button class="btn btn-emerald" onclick="saveFirebaseConfig()">Guardar y Sincronizar</button>
         </div>
       </div>
     </div>
   </div>
 
   <!-- MODAL: GESTIÓN DE REPERTORIOS -->
-  <div id="setlistsModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3">
-    <div class="bg-slate-900 border border-slate-700 w-full max-w-md rounded-xl shadow-2xl p-4 flex flex-col max-h-[85vh]">
-      <div class="flex items-center justify-between pb-3 border-b border-slate-800">
-        <h3 class="font-bold text-sm text-slate-200">Repertorios de la Banda</h3>
-        <button onclick="closeSetlistsModal()" class="text-slate-400 hover:text-white text-lg">&times;</button>
+  <div id="setlistsModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeSetlistsModal()">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title">Repertorios de la Banda</h3>
+        <button class="modal-close" onclick="closeSetlistsModal()">&times;</button>
       </div>
-      
-      <div class="my-3 flex gap-2">
-        <input type="text" id="newSetlistNameInput" placeholder="Nombre nueva lista..." class="bg-slate-950 border border-slate-700 rounded px-3 py-1.5 text-xs text-white flex-1 focus:ring-1 focus:ring-emerald-500 focus:outline-none">
-        <button onclick="createSetlist()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs px-3 py-1.5 rounded font-medium">Crear</button>
-      </div>
-
-      <div id="modalSetlistItems" class="space-y-1.5 overflow-y-auto flex-1 pr-1 custom-scrollbar text-xs">
-        <!-- Render dinámico -->
-      </div>
-
-      <div class="pt-3 border-t border-slate-800 mt-3 flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-1.5">
-          <button onclick="saveManual()" class="bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 text-[11px] px-2.5 py-1.5 rounded font-medium">
-            Subir a Firebase
-          </button>
-          <button onclick="downloadMasterJson()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-[11px] px-2.5 py-1.5 rounded">
-            Backup JSON
-          </button>
+      <div class="modal-body">
+        <div style="display:flex; gap:6px;">
+          <input type="text" id="newSetlistNameInput" class="form-input" placeholder="Nombre nueva lista..." onkeydown="if(event.key==='Enter') createSetlist()">
+          <button class="btn btn-emerald" onclick="createSetlist()">Crear</button>
         </div>
-        <button onclick="closeSetlistsModal()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs px-3 py-1.5 rounded">Cerrar</button>
+        <div id="modalSetlistItems" style="display:flex; flex-direction:column; gap:6px; max-height:260px; overflow-y:auto;"></div>
+      </div>
+      <div class="modal-footer" style="justify-content:space-between;">
+        <div style="display:flex; gap:6px;">
+          <button class="btn" style="border-color:rgba(16,185,129,0.4); color:#6ee7b7;" onclick="saveManual()">Subir a Firebase</button>
+          <button class="btn" onclick="downloadMasterJson()">Backup JSON</button>
+        </div>
+        <button class="btn" onclick="closeSetlistsModal()">Cerrar</button>
       </div>
     </div>
   </div>
 
-  <!-- MODAL: EDITAR / AÑADIR CANCIÓN -->
-  <div id="editModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3">
-    <div class="bg-slate-900 border border-slate-700 w-full max-w-sm rounded-xl shadow-2xl p-4">
-      <h3 id="editModalTitle" class="font-bold text-sm text-slate-200 mb-3">Editar Canción</h3>
+  <!-- MODAL: AÑADIR / EDITAR CANCIÓN -->
+  <div id="editModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeEditModal()">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="editModalTitle" class="modal-title">Editar Canción</h3>
+        <button class="modal-close" onclick="closeEditModal()">&times;</button>
+      </div>
       <input type="hidden" id="editTrackId">
-      
-      <div class="space-y-3 text-xs">
-        <div>
-          <label class="block text-slate-400 mb-1">Título</label>
-          <input type="text" id="editTitleInput" class="w-full bg-slate-950 border border-slate-700 rounded p-2 text-white focus:ring-1 focus:ring-emerald-500 focus:outline-none">
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="editTitleInput">Título</label>
+          <input type="text" id="editTitleInput" class="form-input" placeholder="Título del tema">
         </div>
-        <div>
-          <label class="block text-slate-400 mb-1">Artista / Referencia</label>
-          <input type="text" id="editArtistInput" class="w-full bg-slate-950 border border-slate-700 rounded p-2 text-white focus:ring-1 focus:ring-emerald-500 focus:outline-none">
+        <div class="form-group">
+          <label for="editArtistInput">Artista / Referencia</label>
+          <input type="text" id="editArtistInput" class="form-input" placeholder="Grupo o artista original">
         </div>
-        <div>
-          <label class="block text-slate-400 mb-1">Duración (MM:SS o SSS)</label>
-          <input type="text" id="editDurationInput" placeholder="Ej: 03:45 o 225" class="w-full bg-slate-950 border border-slate-700 rounded p-2 text-white font-mono focus:ring-1 focus:ring-emerald-500 focus:outline-none">
+        <div class="form-group">
+          <label for="editDurationInput">Duración (MM:SS o segundos)</label>
+          <input type="text" id="editDurationInput" class="form-input" style="font-family:monospace;" placeholder="Ej: 03:45 o 225">
+        </div>
+        <div class="form-group">
+          <label for="editCommentsInput">Comentarios</label>
+          <textarea id="editCommentsInput" class="form-textarea" placeholder="Anotaciones, letras, tonos, estructura, entradas..."></textarea>
         </div>
       </div>
-
-      <div class="mt-4 flex justify-end gap-2 text-xs">
-        <button onclick="closeEditModal()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded">Cancelar</button>
-        <button onclick="saveEditModal()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded font-medium">Aceptar</button>
+      <div class="modal-footer">
+        <button class="btn" onclick="closeEditModal()">Cancelar</button>
+        <button class="btn btn-emerald" onclick="saveEditModal()">Aceptar</button>
       </div>
     </div>
   </div>
 
-  <!-- MODAL: DESCRIPCIÓN E INSTRUCCIONES DE USO -->
-  <div id="helpModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3">
-    <div class="bg-slate-900 border border-slate-700 w-full max-w-lg rounded-xl shadow-2xl p-4 flex flex-col max-h-[85vh]">
-      <div class="flex items-center justify-between pb-3 border-b border-slate-800">
-        <div class="flex items-center gap-2.5">
-          <img src="./icon-192.png" alt="Setlist Manager" class="w-9 h-9 rounded-lg shadow border border-white/10">
+  <!-- MODAL: AYUDA E INSTRUCCIONES -->
+  <div id="helpModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeHelpModal()">
+    <div class="modal-card" style="max-width:500px;">
+      <div class="modal-header">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <img src="./icon-192.png" alt="SetlistManager" style="width:36px; height:36px; border-radius:8px;">
           <div>
-            <h3 class="font-bold text-sm text-slate-100">Setlist Manager</h3>
-            <p class="text-[11px] text-slate-400">Gestor de repertorios en directo para April Crew, Local 13 y Underground Escape</p>
+            <h3 class="modal-title">SetlistManager</h3>
+            <div style="font-size:11px; color:#94a3b8;">April Crew · Local 13 · Underground Escape</div>
           </div>
         </div>
-        <button onclick="closeHelpModal()" class="text-slate-400 hover:text-white text-lg px-1">&times;</button>
+        <button class="modal-close" onclick="closeHelpModal()">&times;</button>
       </div>
-
-      <div class="overflow-y-auto flex-1 pr-1 custom-scrollbar space-y-3 text-xs text-slate-300 mt-3 leading-relaxed">
-        <p class="text-slate-300">
-          Aplicación web progresiva (PWA) diseñada para preparar, cronometrar y sincronizar los repertorios de directo de tus grupos, funcionando <strong class="text-emerald-400">100 % sin conexión</strong> en el local de ensayo o escenario.
+      <div class="modal-body" style="line-height:1.5;">
+        <p style="margin:0;">
+          Aplicación web progresiva (PWA) homóloga a la versión nativa Android, diseñada para preparar, cronometrar y sincronizar repertorios en directo funcionando <strong style="color:#34d399;">100 % sin conexión</strong>.
         </p>
-
-        <div class="bg-slate-950/70 border border-slate-800 rounded-lg p-2.5 space-y-2">
-          <h4 class="font-bold text-amber-300 uppercase text-[10px] tracking-wider">Instrucciones de uso</h4>
-          <ul class="space-y-1.5 list-disc pl-4 text-slate-300">
-            <li><strong class="text-white">Cambio de grupo y repertorio:</strong> Selecciona la banda en el desplegable superior izquierdo y elige o crea listas distintas en la barra de <em>Repertorio</em>.</li>
-            <li><strong class="text-white">Orden y selección para escenario:</strong> Arrastra desde el icono de puntos (<span class="font-mono">⠿</span>) para reordenar temas y marca/desmarca cada canción para calcular al instante el tiempo <em>En Escenario</em> frente al <em>Total Repertorio</em>.</li>
-            <li><strong class="text-white">Deshacer cambios:</strong> Usa el botón <em>Deshacer</em> o <span class="font-mono bg-slate-800 px-1 rounded">Ctrl+Z</span> para revertir hasta los últimos 30 movimientos.</li>
-            <li><strong class="text-white">Modo Offline y Nube Firebase:</strong> Cada cambio se guarda al momento en el dispositivo. Si estás sin cobertura (<em>Local (Sin red)</em>), se subirá automáticamente a Firebase en cuanto recuperes Internet, o manualmente pulsando <em>Guardar</em>.</li>
-            <li><strong class="text-white">Importar / Exportar y Copias JSON:</strong> Desde el menú (<span class="font-mono">⋮</span>) puedes importar listas en <span class="font-mono">.txt</span> (formato <em>Título - Artista - MM:SS</em>), exportar a TXT, imprimir/PDF o descargar/restaurar copias completas en <span class="font-mono">setlists.json</span>.</li>
-            <li><strong class="text-white">Instalación en Android / Chrome:</strong> Pulsa el botón <em>Instalar</em> de la cabecera (o en Chrome <span class="font-mono">⋮ &rarr; Instalar aplicación</span>) para usarla a pantalla completa sin navegador.</li>
-          </ul>
+        <ul style="margin:0; padding-left:18px; display:flex; flex-direction:column; gap:6px;">
+          <li><strong style="color:#fff;">Cambio de grupo y repertorio:</strong> Selecciona la banda arriba y cambia o crea listas en la barra de <em>Repertorio</em>.</li>
+          <li><strong style="color:#fff;">Orden y selección en escenario:</strong> Arrastra desde el icono de puntos (<span style="font-family:monospace;">⠿</span>) para reordenar temas y marca cada canción para calcular al instante el tiempo <em>En Escenario</em>.</li>
+          <li><strong style="color:#fff;">Comentarios por canción:</strong> Edita cualquier tema para añadir anotaciones, letras, tonos o entradas en su bloque de <em>Comentarios</em>.</li>
+          <li><strong style="color:#fff;">Tamaño de letra:</strong> Ajusta <strong>A- / 100% / A+</strong> desde el menú superior derecho (<span style="font-family:monospace;">⋮</span>) para leer cómodamente en el escenario.</li>
+          <li><strong style="color:#fff;">Offline y Nube Firebase:</strong> Cada cambio se guarda al instante en local y se sincroniza automáticamente con la URL de Firebase configurada al haber conexión.</li>
+          <li><strong style="color:#fff;">TXT con comentarios:</strong> Al importar o exportar <span style="font-family:monospace;">.txt</span>, el formato <span style="font-family:monospace;">Título - Artista - MM:SS // Comentarios</span> conserva tus notas.</li>
+        </ul>
+        <div style="border-top:1px solid var(--slate-800); padding-top:8px; color:#34d399; font-weight:700;">
+          By Javinet3D + AI
         </div>
       </div>
-
-      <div class="pt-3 border-t border-slate-800 mt-3 flex justify-end">
-        <button onclick="closeHelpModal()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs px-4 py-1.5 rounded font-medium">Entendido</button>
+      <div class="modal-footer">
+        <button class="btn btn-emerald" onclick="closeHelpModal()">Entendido</button>
       </div>
     </div>
   </div>
 
-  <!-- NOTIFICACIÓN TOAST -->
-  <div id="toastBanner" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-50 bg-slate-900 border border-emerald-500/40 text-emerald-300 text-xs font-medium px-3.5 py-2 rounded-lg shadow-xl max-w-[90vw] text-center"></div>
+  <!-- BANNER TOAST -->
+  <div id="toastBanner" class="toast-banner hidden"></div>
 
-  <!-- JAVASCRIPT & LOGOS SVG EMBEBIDOS -->
   <script>
-    // URL DE TU FIREBASE REALTIME DATABASE
     const FIREBASE_DEFAULT_URL = "https://setlist-manager-37c8f-default-rtdb.europe-west1.firebasedatabase.app";
     const FIREBASE_CONFIG_STORAGE_KEY = "BAND_SETLIST_FIREBASE_URL_V1";
+    const LOCAL_DATA_STORAGE_KEY = "BAND_SETLIST_DATA_V2";
+    const PENDING_SYNC_STORAGE_KEY = "BAND_SETLIST_PENDING_CLOUD_SYNC_V1";
+    const FONT_SCALE_STORAGE_KEY = "BAND_SETLIST_FONT_SCALE_V1";
 
-    // REGISTRO DE SERVICE WORKER E INSTALACIÓN PWA ANDROID
     let deferredInstallPrompt = null;
 
     if ('serviceWorker' in navigator) {
@@ -393,14 +1187,6 @@
           navigator.storage.persist().catch(() => {});
         }
       });
-    }
-
-    function openHelpModal() {
-      document.getElementById('helpModal').classList.remove('hidden');
-    }
-
-    function closeHelpModal() {
-      document.getElementById('helpModal').classList.add('hidden');
     }
 
     window.addEventListener('beforeinstallprompt', (e) => {
@@ -430,146 +1216,33 @@
     // LOGOS VECTORIALES DE LAS BANDAS
     const LOGO_APRIL_CREW_SVG = "data:image/svg+xml;utf8," + encodeURIComponent(`
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000">
-        <circle cx="500" cy="500" r="485" fill="#ffffff" stroke="#111111" stroke-width="5"/>
+        <circle cx="500" cy="500" r="485" fill="#ffffff" stroke="#111111" stroke-width="8"/>
         <path d="M 43 495 C 40 345, 160 250, 305 253 C 448 256, 526 355, 522 485 C 519 520, 513 546, 502 566 C 512 544, 516 516, 515 485 C 512 365, 434 277, 302 275 C 166 273, 52 364, 43 495 Z" fill="#111111"/>
-        <path d="M 65 450 C 98 335, 200 266, 315 268 C 415 270, 480 322, 505 395 C 475 332, 408 286, 312 284 C 202 282, 105 344, 65 450 Z" fill="#111111"/>
         <path d="M 45 530 C 66 668, 175 762, 312 758 C 385 755, 445 724, 510 688 C 595 642, 710 622, 918 625 C 924 625, 924 636, 916 636 C 712 636, 600 656, 516 702 C 448 740, 386 774, 310 776 C 168 779, 58 678, 45 530 Z" fill="#111111"/>
-        <path d="M 105 642 C 155 725, 232 766, 318 764 C 382 762, 435 734, 485 706 C 432 742, 378 772, 314 774 C 225 776, 148 730, 105 642 Z" fill="#111111"/>
         <text x="86" y="516" font-family="Georgia, 'Times New Roman', serif" font-size="112" fill="#111111" letter-spacing="3">APRIL</text>
         <text x="515" y="592" font-family="Georgia, 'Times New Roman', serif" font-size="112" fill="#111111" letter-spacing="3">CREW</text>
-        <g fill="#111111">
-          <path d="M 244 766 C 245 712, 245 640, 244 585 L 251 585 C 252 640, 252 712, 251 766 Z"/>
-          <path d="M 245 698 C 216 680, 198 650, 200 618 C 218 632, 236 658, 246 688 Z"/>
-          <path d="M 205 622 L 201 612 M 211 628 L 207 617 M 217 635 L 214 624"/>
-          <path d="M 250 692 C 278 674, 297 644, 295 612 C 276 626, 258 652, 249 682 Z"/>
-          <path d="M 290 616 L 294 606 M 284 622 L 288 611 M 278 629 L 281 618"/>
-          <path d="M 245 654 C 218 636, 204 608, 206 578 C 224 592, 238 616, 246 644 Z"/>
-          <path d="M 211 582 L 207 572 M 217 588 L 213 577 M 223 595 L 220 584"/>
-          <path d="M 250 648 C 276 630, 291 602, 289 572 C 271 586, 257 610, 249 638 Z"/>
-          <path d="M 284 576 L 288 566 M 278 582 L 282 571 M 272 589 L 275 578"/>
-          <path d="M 245 612 C 222 595, 210 570, 212 544 C 228 557, 240 578, 246 602 Z"/>
-          <path d="M 216 547 L 213 538 M 222 553 L 219 543"/>
-          <path d="M 250 606 C 273 589, 285 564, 283 538 C 267 551, 255 572, 249 596 Z"/>
-          <path d="M 279 541 L 282 532 M 273 547 L 276 537"/>
-          <path d="M 245 574 C 226 558, 218 536, 222 514 C 235 526, 243 544, 247 564 Z"/>
-          <path d="M 249 568 C 268 552, 276 530, 272 508 C 259 520, 251 538, 248 558 Z"/>
-          <path d="M 247 554 C 236 534, 236 510, 247 492 C 258 510, 258 534, 247 554 Z"/>
-          <path d="M 247 494 L 247 480 M 242 502 L 238 490 M 252 502 L 256 490"/>
-        </g>
       </svg>
     `);
 
     const LOGO_LOCAL_13_SVG = "data:image/svg+xml;utf8," + encodeURIComponent(`
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000">
-        <rect width="1000" height="1000" fill="#ffffff"/>
-        <circle cx="212" cy="202" r="34" fill="none" stroke="#1c1c1c" stroke-width="16"/>
-        <g fill="#1c1c1c">
-          <path d="M 785 52 C 755 95, 715 125, 715 162 C 715 190, 738 208, 764 208 C 773 208, 779 204, 782 199 C 779 216, 768 228, 742 234 L 828 234 C 802 228, 791 216, 788 199 C 791 204, 797 208, 806 208 C 832 208, 855 190, 855 162 C 855 125, 815 95, 785 52 Z"/>
-        </g>
-        <g fill="#1c1c1c">
-          <rect x="142" y="260" width="242" height="16"/>
-          <rect x="142" y="330" width="212" height="16"/>
-          <rect x="142" y="400" width="202" height="16"/>
-          <rect x="616" y="260" width="242" height="16"/>
-          <rect x="646" y="330" width="212" height="16"/>
-          <rect x="656" y="400" width="202" height="16"/>
-        </g>
-        <path d="M 442 104 A 244 244 0 0 0 282 248" fill="none" stroke="#1c1c1c" stroke-width="14" stroke-linecap="butt"/>
-        <path d="M 558 104 A 244 244 0 0 1 718 248" fill="none" stroke="#1c1c1c" stroke-width="14" stroke-linecap="butt"/>
-        <path d="M 262 288 A 244 244 0 0 0 256 318" fill="none" stroke="#1c1c1c" stroke-width="14"/>
-        <path d="M 738 288 A 244 244 0 0 1 744 318" fill="none" stroke="#1c1c1c" stroke-width="14"/>
-        <path d="M 256 358 A 244 244 0 0 0 264 388" fill="none" stroke="#1c1c1c" stroke-width="14"/>
-        <path d="M 744 358 A 244 244 0 0 1 736 388" fill="none" stroke="#1c1c1c" stroke-width="14"/>
-        <path d="M 278 428 A 244 244 0 0 0 722 428" fill="none" stroke="#1c1c1c" stroke-width="14"/>
-        <g fill="#1c1c1c">
-          <rect x="477" y="64" width="46" height="96"/>
-          <rect x="484" y="64" width="2" height="175" fill="#ffffff"/>
-          <rect x="492" y="64" width="2" height="175" fill="#ffffff"/>
-          <rect x="500" y="64" width="2" height="175" fill="#ffffff"/>
-          <rect x="508" y="64" width="2" height="175" fill="#ffffff"/>
-          <rect x="515" y="64" width="2" height="175" fill="#ffffff"/>
-          <path fill-rule="evenodd" d="
-            M 477 156
-            C 418 160, 384 190, 386 244
-            C 387 272, 396 294, 396 312
-            C 396 330, 380 348, 362 372
-            C 340 402, 336 446, 356 482
-            C 382 528, 438 544, 500 544
-            C 562 544, 618 528, 644 482
-            C 664 446, 660 402, 638 372
-            C 620 348, 604 330, 604 312
-            C 604 294, 613 272, 614 244
-            C 616 190, 582 160, 523 156
-            L 523 182
-            C 566 186, 588 208, 586 246
-            C 585 270, 577 290, 577 312
-            C 577 336, 594 358, 612 384
-            C 628 408, 631 440, 616 468
-            C 596 502, 550 516, 500 516
-            C 450 516, 404 502, 384 468
-            C 369 440, 372 408, 388 384
-            C 406 358, 423 336, 423 312
-            C 423 290, 415 270, 414 246
-            C 412 208, 434 186, 477 182
-            Z"/>
-          <circle cx="500" cy="278" r="56" fill="none" stroke="#1c1c1c" stroke-width="11"/>
-          <circle cx="500" cy="278" r="44" fill="none" stroke="#1c1c1c" stroke-width="3"/>
-          <circle cx="500" cy="278" r="36" fill="#1c1c1c"/>
-          <rect x="484" y="220" width="2" height="195" fill="#ffffff"/>
-          <rect x="492" y="220" width="2" height="195" fill="#ffffff"/>
-          <rect x="500" y="220" width="2" height="195" fill="#ffffff"/>
-          <rect x="508" y="220" width="2" height="195" fill="#ffffff"/>
-          <rect x="515" y="220" width="2" height="195" fill="#ffffff"/>
-          <rect x="442" y="418" width="116" height="32" fill="none" stroke="#1c1c1c" stroke-width="5"/>
-          <rect x="462" y="423" width="76" height="9" fill="#1c1c1c"/>
-          <line x1="452" y1="441" x2="548" y2="441" stroke="#1c1c1c" stroke-width="3"/>
-          <circle cx="452" cy="441" r="4" fill="#1c1c1c"/>
-          <circle cx="548" cy="441" r="4" fill="#1c1c1c"/>
-        </g>
-        <g fill="#1c1c1c">
-          <polygon points="142,608 206,584 206,866 376,866 376,928 142,928"/>
-          <path fill-rule="evenodd" d="M 250,656 L 366,690 L 366,856 L 250,814 Z M 280,694 L 280,792 L 336,812 L 336,710 Z"/>
-          <polygon points="396,684 522,638 522,676 430,708 430,794 516,794 504,824 396,824"/>
-          <path fill-rule="evenodd" d="M 482,862 L 584,616 L 620,602 L 664,798 L 732,798 L 718,824 L 634,824 L 624,778 L 548,778 L 518,848 Z M 598,668 L 560,752 L 618,752 Z"/>
-          <polygon points="694,598 730,584 730,774 824,774 812,798 694,798"/>
-          <polygon points="712,584 738,574 738,732 712,742"/>
-          <polygon points="748,570 832,542 832,724 748,762 748,732 806,706 806,652 758,668 758,642 806,626 806,578 748,598"/>
-        </g>
+        <rect width="1000" height="1000" rx="500" fill="#ffffff"/>
+        <circle cx="500" cy="500" r="485" fill="none" stroke="#1c1c1c" stroke-width="10"/>
+        <circle cx="500" cy="360" r="145" fill="none" stroke="#1c1c1c" stroke-width="26"/>
+        <circle cx="500" cy="345" r="52" fill="#1c1c1c"/>
+        <rect x="482" y="95" width="36" height="390" fill="#1c1c1c"/>
+        <text x="500" y="760" text-anchor="middle" font-family="Arial Black, Impact, sans-serif" font-weight="900" font-size="165" fill="#1c1c1c">LOCAL 13</text>
       </svg>
     `);
 
     const LOGO_UNDERGROUND_ESCAPE_SVG = "data:image/svg+xml;utf8," + encodeURIComponent(`
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000">
-        <defs>
-          <radialGradient id="ueBg" cx="50%" cy="46%" r="58%">
-            <stop offset="0%" stop-color="#0b1a09"/>
-            <stop offset="65%" stop-color="#060c05"/>
-            <stop offset="100%" stop-color="#020302"/>
-          </radialGradient>
-          <filter id="ueGlow" x="-20%" y="-20%" width="140%" height="140%">
-            <feGaussianBlur stdDeviation="10" result="blur"/>
-            <feMerge>
-              <feMergeNode in="blur"/>
-              <feMergeNode in="SourceGraphic"/>
-            </feMerge>
-          </filter>
-        </defs>
-        <rect width="1000" height="1000" fill="url(#ueBg)"/>
-        <g filter="url(#ueGlow)">
-          <rect x="190" y="256" width="620" height="404" rx="18" fill="none" stroke="#76e85b" stroke-width="18"/>
-          <circle cx="472" cy="336" r="28" fill="#76e85b"/>
-          <path d="M 412 374 L 468 374 C 482 374, 492 384, 498 398 L 516 440 L 552 440 C 562 440, 568 446, 568 454 C 568 462, 562 468, 552 468 L 500 468 C 492 468, 486 462, 482 454 L 468 424 L 456 476 L 518 544 L 542 612 C 546 624, 540 634, 528 638 C 516 642, 506 636, 502 624 L 480 562 L 424 504 L 392 568 C 386 580, 376 586, 362 586 L 266 586 C 254 586, 246 578, 246 566 C 246 554, 254 546, 266 546 L 350 546 L 386 472 L 402 414 L 372 426 L 356 466 C 352 476, 342 480, 332 476 C 322 472, 318 462, 322 452 L 344 402 C 348 392, 356 386, 368 382 Z" fill="#76e85b"/>
-          <path d="M 358 492 C 368 474, 392 464, 412 468 C 424 470, 432 478, 444 476 C 454 474, 462 464, 472 464 C 480 464, 484 472, 480 480 L 552 452 L 556 462 L 482 492 C 484 502, 478 510, 468 510 C 458 510, 452 502, 442 504 C 430 506, 424 522, 412 528 C 396 536, 374 534, 356 544 C 348 548, 342 542, 346 532 C 352 518, 352 504, 358 492 Z" fill="#76e85b" stroke="#081207" stroke-width="5" stroke-linejoin="round"/>
-          <polygon points="342,498 352,494 362,520 352,524" fill="#76e85b"/>
-          <path d="M 550 450 L 584 442 L 588 456 L 554 464 Z" fill="#76e85b"/>
-          <circle cx="556" cy="442" r="3" fill="#76e85b"/>
-          <circle cx="563" cy="440" r="3" fill="#76e85b"/>
-          <circle cx="570" cy="438" r="3" fill="#76e85b"/>
-          <circle cx="577" cy="436" r="3" fill="#76e85b"/>
-          <circle cx="584" cy="434" r="3" fill="#76e85b"/>
-          <polygon points="582,424 670,424 634,376 692,376 764,462 692,548 634,548 670,500 582,500" fill="#76e85b"/>
-          <text x="500" y="732" text-anchor="middle" font-family="'Trebuchet MS', 'Arial Narrow', Arial, sans-serif" font-weight="700" font-size="54" fill="#76e85b" letter-spacing="2">UNDERGROUND ESCAPE</text>
-        </g>
+        <rect width="1000" height="1000" rx="500" fill="#071206"/>
+        <rect x="190" y="256" width="620" height="404" rx="18" fill="none" stroke="#76e85b" stroke-width="20"/>
+        <circle cx="472" cy="336" r="28" fill="#76e85b"/>
+        <path d="M 412 374 L 468 374 C 482 374, 492 384, 498 398 L 516 440 L 552 440 C 562 440, 568 446, 568 454 C 568 462, 562 468, 552 468 L 500 468 C 492 468, 486 462, 482 454 L 468 424 L 456 476 L 518 544 L 542 612 C 546 624, 540 634, 528 638 C 516 642, 506 636, 502 624 L 480 562 L 424 504 L 392 568 C 386 580, 376 586, 362 586 L 266 586 C 254 586, 246 578, 246 566 C 246 554, 254 546, 266 546 L 350 546 L 386 472 L 402 414 L 372 426 L 356 466 C 352 476, 342 480, 332 476 C 322 472, 318 462, 322 452 L 344 402 C 348 392, 356 386, 368 382 Z" fill="#76e85b"/>
+        <polygon points="582,424 670,424 634,376 692,376 764,462 692,548 634,548 670,500 582,500" fill="#76e85b"/>
+        <text x="500" y="732" text-anchor="middle" font-family="'Trebuchet MS', Arial, sans-serif" font-weight="700" font-size="52" fill="#76e85b" letter-spacing="2">UNDERGROUND ESCAPE</text>
       </svg>
     `);
 
@@ -578,53 +1251,50 @@
         name: "April Crew",
         logo: LOGO_APRIL_CREW_SVG,
         defaultSetlist: [
-          { id: 1, title: "Personal Jesus - Single Version", artist: "Depeche Mode", duration: 224, checked: true },
-          { id: 2, title: "Where Is My Mind?", artist: "Pixies", duration: 232, checked: true },
-          { id: 3, title: "Boys Don't Cry", artist: "The Cure", duration: 157, checked: true },
-          { id: 4, title: "Evil", artist: "Interpol", duration: 216, checked: true },
-          { id: 5, title: "This Picture", artist: "Placebo", duration: 216, checked: true },
-          { id: 6, title: "Somebody Told Me", artist: "The Killers", duration: 197, checked: true },
-          { id: 7, title: "Common People - Single Version", artist: "Pulp", duration: 351, checked: true },
-          { id: 8, title: "Reptilia", artist: "The Strokes", duration: 220, checked: true },
-          { id: 9, title: "There Is a Light That Never Goes Out - 2011 Remaster", artist: "The Smiths", duration: 245, checked: true },
-          { id: 10, title: "Dreaming of You", artist: "The Coral", duration: 141, checked: true },
-          { id: 11, title: "Disorder", artist: "Joy Division", duration: 213, checked: true },
-          { id: 12, title: "Use Somebody", artist: "Kings of Leon", duration: 231, checked: true },
-          { id: 13, title: "The Outside", artist: "Grand Avenue", duration: 219, checked: true },
-          { id: 14, title: "Munich", artist: "Editors", duration: 226, checked: true },
-          { id: 15, title: "Dakota", artist: "Stereophonics", duration: 297, checked: true },
-          { id: 16, title: "Lonely Boy", artist: "The Black Keys", duration: 194, checked: true },
-          { id: 17, title: "Plug in Baby", artist: "Muse", duration: 220, checked: true },
-          { id: 18, title: "505", artist: "Arctic Monkeys", duration: 254, checked: true },
-          { id: 19, title: "Dancing With Myself", artist: "Billy Idol", duration: 299, checked: true },
-          { id: 20, title: "The Pretender", artist: "Foo Fighters", duration: 269, checked: true },
-          { id: 21, title: "Every You Every Me", artist: "Placebo", duration: 215, checked: true }
+          { id: 1, title: "Personal Jesus - Single Version", artist: "Depeche Mode", duration: 224, checked: true, comments: "" },
+          { id: 2, title: "Where Is My Mind?", artist: "Pixies", duration: 232, checked: true, comments: "" },
+          { id: 3, title: "Boys Don't Cry", artist: "The Cure", duration: 157, checked: true, comments: "" },
+          { id: 4, title: "Evil", artist: "Interpol", duration: 216, checked: true, comments: "" },
+          { id: 5, title: "This Picture", artist: "Placebo", duration: 216, checked: true, comments: "" },
+          { id: 6, title: "Somebody Told Me", artist: "The Killers", duration: 197, checked: true, comments: "" },
+          { id: 7, title: "Common People - Single Version", artist: "Pulp", duration: 351, checked: true, comments: "" },
+          { id: 8, title: "Reptilia", artist: "The Strokes", duration: 220, checked: true, comments: "" },
+          { id: 9, title: "There Is a Light That Never Goes Out - 2011 Remaster", artist: "The Smiths", duration: 245, checked: true, comments: "" },
+          { id: 10, title: "Dreaming of You", artist: "The Coral", duration: 141, checked: true, comments: "" },
+          { id: 11, title: "Disorder", artist: "Joy Division", duration: 213, checked: true, comments: "" },
+          { id: 12, title: "Use Somebody", artist: "Kings of Leon", duration: 231, checked: true, comments: "" },
+          { id: 13, title: "The Outside", artist: "Grand Avenue", duration: 219, checked: true, comments: "" },
+          { id: 14, title: "Munich", artist: "Editors", duration: 226, checked: true, comments: "" },
+          { id: 15, title: "Dakota", artist: "Stereophonics", duration: 297, checked: true, comments: "" },
+          { id: 16, title: "Lonely Boy", artist: "The Black Keys", duration: 194, checked: true, comments: "" },
+          { id: 17, title: "Plug in Baby", artist: "Muse", duration: 220, checked: true, comments: "" },
+          { id: 18, title: "505", artist: "Arctic Monkeys", duration: 254, checked: true, comments: "" },
+          { id: 19, title: "Dancing With Myself", artist: "Billy Idol", duration: 299, checked: true, comments: "" },
+          { id: 20, title: "The Pretender", artist: "Foo Fighters", duration: 269, checked: true, comments: "" },
+          { id: 21, title: "Every You Every Me", artist: "Placebo", duration: 215, checked: true, comments: "" }
         ]
       },
       local_13: {
         name: "Local 13",
         logo: LOGO_LOCAL_13_SVG,
         defaultSetlist: [
-          { id: 101, title: "Turnedo", artist: "Iván Ferreiro", duration: 275, checked: true },
-          { id: 102, title: "Insurrección", artist: "El Último de la Fila", duration: 134, checked: true },
-          { id: 103, title: "Cien Gaviotas", artist: "Duncan Dhu", duration: 180, checked: true },
-          { id: 104, title: "La Chica de Ayer", artist: "Nacha Pop", duration: 205, checked: true }
+          { id: 101, title: "Turnedo", artist: "Iván Ferreiro", duration: 275, checked: true, comments: "" },
+          { id: 102, title: "Insurrección", artist: "El Último de la Fila", duration: 134, checked: true, comments: "" },
+          { id: 103, title: "Cien Gaviotas", artist: "Duncan Dhu", duration: 180, checked: true, comments: "" },
+          { id: 104, title: "La Chica de Ayer", artist: "Nacha Pop", duration: 205, checked: true, comments: "" }
         ]
       },
       underground_escape: {
         name: "Underground Escape",
         logo: LOGO_UNDERGROUND_ESCAPE_SVG,
         defaultSetlist: [
-          { id: 201, title: "Smells Like Teen Spirit", artist: "Nirvana", duration: 301, checked: true },
-          { id: 202, title: "Killing in the Name", artist: "Rage Against The Machine", duration: 314, checked: true },
-          { id: 203, title: "Zombie", artist: "The Cranberries", duration: 306, checked: true }
+          { id: 201, title: "Smells Like Teen Spirit", artist: "Nirvana", duration: 301, checked: true, comments: "" },
+          { id: 202, title: "Killing in the Name", artist: "Rage Against The Machine", duration: 314, checked: true, comments: "" },
+          { id: 203, title: "Zombie", artist: "The Cranberries", duration: 306, checked: true, comments: "" }
         ]
       }
     };
 
-    // ESTADO DE LA APLICACIÓN, OFFLINE-FIRST E HISTORIAL DESHACER
-    const LOCAL_DATA_STORAGE_KEY = "BAND_SETLIST_DATA_V2";
-    const PENDING_SYNC_STORAGE_KEY = "BAND_SETLIST_PENDING_CLOUD_SYNC_V1";
     let currentBandKey = "april_crew";
     let appData = null;
     let isModified = false;
@@ -633,6 +1303,46 @@
     let undoStack = [];
     const MAX_UNDO_STEPS = 30;
     let renamingSetlistId = null;
+    let fontScale = 1.0;
+
+    // CONTROL DE TAMAÑO DE LETRA
+    function loadFontScale() {
+      const saved = parseFloat(localStorage.getItem(FONT_SCALE_STORAGE_KEY));
+      fontScale = (!isNaN(saved) && saved >= 0.8 && saved <= 1.6) ? saved : 1.0;
+      applyFontScale();
+    }
+
+    function applyFontScale() {
+      document.documentElement.style.setProperty('--font-scale', fontScale.toFixed(1));
+      const pct = Math.round(fontScale * 100);
+      const headerEl = document.getElementById('fontScaleHeader');
+      if (headerEl) headerEl.textContent = `Tamaño de letra (${pct}%)`;
+      const decBtn = document.getElementById('btnFontDec');
+      const incBtn = document.getElementById('btnFontInc');
+      if (decBtn) decBtn.disabled = fontScale <= 0.81;
+      if (incBtn) incBtn.disabled = fontScale >= 1.59;
+    }
+
+    function increaseFontScale() {
+      fontScale = Math.min(1.6, Math.round((fontScale + 0.1) * 10) / 10);
+      localStorage.setItem(FONT_SCALE_STORAGE_KEY, fontScale.toFixed(1));
+      applyFontScale();
+      showToast(`Tamaño de letra: ${Math.round(fontScale * 100)}%`);
+    }
+
+    function decreaseFontScale() {
+      fontScale = Math.max(0.8, Math.round((fontScale - 0.1) * 10) / 10);
+      localStorage.setItem(FONT_SCALE_STORAGE_KEY, fontScale.toFixed(1));
+      applyFontScale();
+      showToast(`Tamaño de letra: ${Math.round(fontScale * 100)}%`);
+    }
+
+    function resetFontScale() {
+      fontScale = 1.0;
+      localStorage.setItem(FONT_SCALE_STORAGE_KEY, "1.0");
+      applyFontScale();
+      showToast("Tamaño de letra restaurado (100%)");
+    }
 
     function getDefaultAppData() {
       return {
@@ -669,11 +1379,32 @@
       };
     }
 
-    function isValidAppData(data) {
-      return data && typeof data === 'object' && data.bands && typeof data.bands === 'object';
+    function normalizeAppData(data) {
+      if (!data || typeof data !== 'object' || !data.bands || typeof data.bands !== 'object') return null;
+      const defaults = getDefaultAppData();
+      for (const bKey of Object.keys(defaults.bands)) {
+        if (!data.bands[bKey] || !data.bands[bKey].setlists) {
+          data.bands[bKey] = defaults.bands[bKey];
+        }
+      }
+      for (const bKey of Object.keys(data.bands)) {
+        const band = data.bands[bKey];
+        for (const sId of Object.keys(band.setlists)) {
+          const tracks = band.setlists[sId].tracks || [];
+          band.setlists[sId].tracks = tracks.map((t, idx) => ({
+            id: t.id || (Date.now() + idx),
+            title: t.title || "Tema sin título",
+            artist: t.artist || "",
+            duration: Math.max(0, parseInt(t.duration, 10) || 180),
+            checked: t.checked !== false,
+            comments: typeof t.comments === 'string' ? t.comments : (typeof t.comentarios === 'string' ? t.comentarios : "")
+          }));
+        }
+      }
+      return data;
     }
 
-    // GESTIÓN DE CONFIGURACIÓN FIREBASE
+    // CONFIGURACIÓN FIREBASE
     function getFirebaseBaseUrl() {
       const saved = (localStorage.getItem(FIREBASE_CONFIG_STORAGE_KEY) || "").trim();
       const raw = saved || FIREBASE_DEFAULT_URL;
@@ -703,24 +1434,24 @@
       statusEl.classList.remove('hidden');
 
       if (!urlVal || !urlVal.startsWith("http")) {
-        statusEl.className = "text-[11px] text-rose-400";
+        statusEl.style.color = "#fb7185";
         statusEl.textContent = "Introduce una URL válida de Firebase (https://...).";
         return;
       }
 
       localStorage.setItem(FIREBASE_CONFIG_STORAGE_KEY, urlVal);
-      statusEl.className = "text-[11px] text-amber-400";
+      statusEl.style.color = "#fbbf24";
       statusEl.textContent = "Conectando con Firebase...";
 
       const synced = await syncFromFirebase(false);
       if (synced) {
-        statusEl.className = "text-[11px] text-emerald-400";
+        statusEl.style.color = "#34d399";
         statusEl.textContent = "Conectado y sincronizado con Firebase.";
         setTimeout(() => closeFirebaseModal(), 700);
       } else {
-        statusEl.className = "text-[11px] text-emerald-400";
-        statusEl.textContent = "URL guardada. Base de datos vacía; pulsa Guardar para subir los datos iniciales.";
-        setTimeout(() => closeFirebaseModal(), 1100);
+        statusEl.style.color = "#34d399";
+        statusEl.textContent = "URL guardada. Base de datos vacía; pulsa Guardar para subir los datos.";
+        setTimeout(() => closeFirebaseModal(), 1000);
       }
     }
 
@@ -743,7 +1474,6 @@
       }
     }
 
-    // SINCRONIZACIÓN CON FIREBASE REALTIME DATABASE (CON COLA OFFLINE)
     async function syncFromFirebase(notify = false) {
       const baseUrl = getFirebaseBaseUrl();
       if (!baseUrl) return false;
@@ -754,21 +1484,21 @@
         return false;
       }
 
-      // Si hay cambios locales pendientes de subir, primero los subimos para no perderlos
       if (pendingCloudSync) {
         const flushed = await flushPendingCloudSync(notify);
         if (flushed) return true;
       }
 
-      setSyncingStatus("Cargando...");
+      setSyncingStatus("Sincronizando...");
       try {
         const res = await fetch(`${baseUrl}/setlists.json?_t=${Date.now()}`, { cache: 'no-store' });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const parsed = await res.json();
+        const rawParsed = await res.json();
+        const normalized = normalizeAppData(rawParsed);
 
-        if (isValidAppData(parsed)) {
+        if (normalized) {
           const prevBand = currentBandKey;
-          appData = parsed;
+          appData = normalized;
           if (appData.bands[prevBand]) {
             appData.activeBand = prevBand;
           }
@@ -786,7 +1516,7 @@
         }
       } catch (err) {
         updateStatusBadge();
-        if (notify) showToast("Sin conexión con Firebase. Usando datos guardados en el dispositivo.");
+        if (notify) showToast("Sin conexión con Firebase. Usando datos locales.");
         return false;
       }
     }
@@ -830,13 +1560,12 @@
       }
     }
 
-    // INICIALIZACIÓN
     window.addEventListener('DOMContentLoaded', async () => {
+      loadFontScale();
       const hasLocal = loadInitialData();
       applyLoadedData();
       updateStatusBadge();
 
-      // Recuperar conexión automáticamente cuando vuelve Internet o al volver a la app
       window.addEventListener('online', () => {
         updateStatusBadge();
         if (pendingCloudSync) {
@@ -848,7 +1577,7 @@
 
       window.addEventListener('offline', () => {
         updateStatusBadge();
-        showToast("Modo sin conexión: tus cambios se guardarán en el dispositivo.");
+        showToast("Modo sin conexión: cambios guardados en el dispositivo.");
       });
 
       document.addEventListener('visibilitychange', () => {
@@ -871,7 +1600,7 @@
       document.addEventListener('click', (e) => {
         const menu = document.getElementById('actionMenu');
         const btn = document.getElementById('menuToggleBtn');
-        if (!menu.contains(e.target) && !btn.contains(e.target)) {
+        if (menu && btn && !menu.contains(e.target) && !btn.contains(e.target)) {
           hideDropdownMenu();
         }
       });
@@ -888,12 +1617,12 @@
     });
 
     function loadInitialData() {
-      const stored = localStorage.getItem('BAND_SETLIST_DATA_V2');
+      const stored = localStorage.getItem(LOCAL_DATA_STORAGE_KEY);
       if (stored) {
         try {
-          const parsed = JSON.parse(stored);
-          if (isValidAppData(parsed)) {
-            appData = parsed;
+          const normalized = normalizeAppData(JSON.parse(stored));
+          if (normalized) {
+            appData = normalized;
             return true;
           }
         } catch (e) {
@@ -915,13 +1644,10 @@
       updateUndoButton();
     }
 
-    // GESTIÓN DEL HISTORIAL DESHACER (UNDO)
     function pushUndoState() {
       if (!appData) return;
       undoStack.push(JSON.stringify(appData));
-      if (undoStack.length > MAX_UNDO_STEPS) {
-        undoStack.shift();
-      }
+      if (undoStack.length > MAX_UNDO_STEPS) undoStack.shift();
       updateUndoButton();
     }
 
@@ -962,26 +1688,31 @@
       }, 2800);
     }
 
-    // ARCHIVO MAESTRO setlists.json (RESPALDO LOCAL / SERVIDOR)
+    function openHelpModal() {
+      document.getElementById('helpModal').classList.remove('hidden');
+    }
+
+    function closeHelpModal() {
+      document.getElementById('helpModal').classList.add('hidden');
+    }
+
     async function loadFromServerJson(notify = false) {
       try {
         const res = await fetch('./setlists.json?_t=' + Date.now(), { cache: 'no-store' });
         if (!res.ok) throw new Error('No disponible');
-        const parsed = await res.json();
-        if (isValidAppData(parsed)) {
+        const normalized = normalizeAppData(await res.json());
+        if (normalized) {
           if (notify) pushUndoState();
-          appData = parsed;
-          localStorage.setItem('BAND_SETLIST_DATA_V2', JSON.stringify(appData));
+          appData = normalized;
+          persistLocalImmediately();
           applyLoadedData();
           isModified = false;
-          setModifiedStatus(false);
+          updateStatusBadge();
           if (notify) showToast("Cargado desde ./setlists.json");
           return true;
         }
       } catch (err) {
-        if (notify) {
-          showToast("No se encontró ./setlists.json en la carpeta de la web.");
-        }
+        if (notify) showToast("No se encontró ./setlists.json en la carpeta de la web.");
       }
       return false;
     }
@@ -1011,13 +1742,13 @@
       const reader = new FileReader();
       reader.onload = (event) => {
         try {
-          const parsed = JSON.parse(event.target.result);
-          if (!isValidAppData(parsed)) {
-            alert("El archivo JSON no tiene el formato válido de Setlist Manager.");
+          const normalized = normalizeAppData(JSON.parse(event.target.result));
+          if (!normalized) {
+            alert("El archivo JSON no tiene el formato válido de SetlistManager.");
             return;
           }
           pushUndoState();
-          appData = parsed;
+          appData = normalized;
           applyLoadedData();
           markAsModified();
           showToast("Repertorios importados desde JSON. Pulsa Guardar para subir a Firebase.");
@@ -1031,12 +1762,8 @@
     function renderBandVisuals() {
       const bInfo = BAND_DATA[currentBandKey];
       const logoUrl = bInfo ? bInfo.logo : LOGO_APRIL_CREW_SVG;
-      
-      const avatar = document.getElementById('bandAvatar');
-      avatar.style.backgroundImage = `url("${logoUrl}")`;
-      
-      const watermark = document.getElementById('bgWatermark');
-      watermark.style.backgroundImage = `url("${logoUrl}")`;
+      document.getElementById('bandAvatar').style.backgroundImage = `url("${logoUrl}")`;
+      document.getElementById('bgWatermark').style.backgroundImage = `url("${logoUrl}")`;
     }
 
     function changeBand(bandKey) {
@@ -1044,7 +1771,6 @@
       pushUndoState();
       currentBandKey = bandKey;
       appData.activeBand = bandKey;
-      
       renderBandVisuals();
       populateSetlistDropdown();
       renderTrackList();
@@ -1066,10 +1792,8 @@
       }
     }
 
-    // CONTROL DE ESTADO Y GUARDADO (OFFLINE-FIRST LOCAL + NUBE AUTOMÁTICA)
     function markAsModified() {
       isModified = true;
-      // Persistimos inmediatamente en localStorage para que nunca se pierda nada offline
       persistLocalImmediately();
       setPendingCloudSync(true);
       updateStatusBadge();
@@ -1078,7 +1802,7 @@
     function setSyncingStatus(label) {
       const badge = document.getElementById('saveStatusBadge');
       badge.textContent = label;
-      badge.className = "text-[10px] sm:text-xs font-semibold px-1.5 sm:px-2 py-0.5 rounded border border-sky-500/40 bg-sky-500/10 text-sky-300 transition-colors animate-pulse whitespace-nowrap";
+      badge.className = "sync-badge syncing";
     }
 
     function updateStatusBadge() {
@@ -1088,26 +1812,17 @@
 
       if (!online && pendingCloudSync) {
         badge.textContent = "Local (Sin red)";
-        badge.title = "Guardado en el teléfono. Se subirá a Firebase al recuperar conexión.";
-        badge.className = "text-[10px] sm:text-xs font-semibold px-1.5 sm:px-2 py-0.5 rounded border border-amber-500/40 bg-amber-500/10 text-amber-300 transition-colors whitespace-nowrap";
+        badge.className = "sync-badge pending";
       } else if (!online) {
         badge.textContent = "Offline";
-        badge.title = "Modo sin conexión activo";
-        badge.className = "text-[10px] sm:text-xs font-semibold px-1.5 sm:px-2 py-0.5 rounded border border-slate-600 bg-slate-800 text-slate-300 transition-colors whitespace-nowrap";
+        badge.className = "sync-badge offline";
       } else if (pendingCloudSync || isModified) {
         badge.textContent = "Pendiente nube";
-        badge.title = "Guardado en local; pulsa Guardar para subir ahora a Firebase";
-        badge.className = "text-[10px] sm:text-xs font-semibold px-1.5 sm:px-2 py-0.5 rounded border border-amber-500/40 bg-amber-500/10 text-amber-400 transition-colors animate-pulse whitespace-nowrap";
+        badge.className = "sync-badge pending";
       } else {
         badge.textContent = "Sincronizado";
-        badge.title = "Guardado en local y sincronizado con Firebase";
-        badge.className = "text-[10px] sm:text-xs font-semibold px-1.5 sm:px-2 py-0.5 rounded border border-emerald-500/30 bg-emerald-500/10 text-emerald-400 transition-colors whitespace-nowrap";
+        badge.className = "sync-badge";
       }
-    }
-
-    function setModifiedStatus(modified) {
-      isModified = !!modified;
-      updateStatusBadge();
     }
 
     async function saveManual() {
@@ -1115,14 +1830,12 @@
         alert("Error al guardar en el almacenamiento local.");
         return;
       }
-
       if (!navigator.onLine) {
         setPendingCloudSync(true);
         updateStatusBadge();
         showToast("Guardado en el dispositivo (offline). Se subirá a Firebase al volver Internet.");
         return;
       }
-
       const ok = await pushToFirebase();
       if (ok) {
         isModified = false;
@@ -1132,17 +1845,15 @@
       } else {
         setPendingCloudSync(true);
         updateStatusBadge();
-        showToast("Guardado en local. Se reintentará subir a Firebase automáticamente.");
+        showToast("Guardado en local. Se reintentará subir a Firebase.");
       }
     }
 
-    // GESTIÓN DE REPERTORIOS Y SELECTORES
     function populateSetlistDropdown() {
       const select = document.getElementById('setlistSelect');
       select.innerHTML = '';
       const bandObj = appData.bands[currentBandKey];
       if (!bandObj) return;
-
       Object.keys(bandObj.setlists).forEach(id => {
         const opt = document.createElement('option');
         opt.value = id;
@@ -1163,7 +1874,6 @@
       }
     }
 
-    // RENDERIZADO DE CANCIONES
     function renderTrackList() {
       const container = document.getElementById('trackListContainer');
       const emptyNotice = document.getElementById('emptyListNotice');
@@ -1178,37 +1888,42 @@
 
       tracks.forEach((track, index) => {
         const row = document.createElement('div');
-        row.className = "track-item group w-full max-w-full overflow-hidden flex items-start gap-1 sm:gap-2 p-1.5 sm:p-2 rounded-lg bg-slate-900/60 hover:bg-slate-800/80 border border-slate-800/80 transition-colors duration-150 relative";
+        row.className = "track-item" + (track.checked ? "" : " unchecked");
         row.dataset.id = track.id;
         row.dataset.index = index;
 
+        const hasComments = track.comments && track.comments.trim().length > 0;
+        const commentsHtml = hasComments
+          ? `<div class="track-comments-box">
+               <div class="track-comments-label">Comentarios</div>
+               <div class="track-comments-text">${escapeHtml(track.comments)}</div>
+             </div>`
+          : "";
+
         row.innerHTML = `
-          <div class="flex items-center gap-1 sm:gap-1.5 pt-0.5 shrink-0">
-            <button class="drag-handle touch-none cursor-grab active:cursor-grabbing text-slate-500 hover:text-slate-300 p-0.5 no-print" title="Arrastrar para mover">
-              <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M7 2a2 2 0 10.001 4.001A2 2 0 007 2zm0 6a2 2 0 10.001 4.001A2 2 0 007 8zm0 6a2 2 0 10.001 4.001A2 2 0 007 14zm6-12a2 2 0 10.001 4.001A2 2 0 0013 2zm0 6a2 2 0 10.001 4.001A2 2 0 0013 8zm0 6a2 2 0 10.001 4.001A2 2 0 0013 14z"></path></svg>
+          <div class="track-left">
+            <button class="drag-handle no-print" title="Arrastrar para mover">
+              <svg width="16" height="16" fill="currentColor" viewBox="0 0 20 20"><path d="M7 2a2 2 0 10.001 4.001A2 2 0 007 2zm0 6a2 2 0 10.001 4.001A2 2 0 007 8zm0 6a2 2 0 10.001 4.001A2 2 0 007 14zm6-12a2 2 0 10.001 4.001A2 2 0 0013 2zm0 6a2 2 0 10.001 4.001A2 2 0 0013 8zm0 6a2 2 0 10.001 4.001A2 2 0 0013 14z"/></svg>
             </button>
-            <span class="text-[10px] sm:text-xs font-mono font-bold text-slate-500 w-4 sm:w-5 text-right">${index + 1}</span>
-            <input type="checkbox" ${track.checked ? 'checked' : ''} onchange="toggleTrackChecked(${track.id})" class="w-4 h-4 rounded bg-slate-800 border-slate-700 text-emerald-500 focus:ring-0 focus:ring-offset-0 cursor-pointer no-print">
+            <span class="track-num">${index + 1}</span>
+            <input type="checkbox" class="track-checkbox no-print" ${track.checked ? 'checked' : ''} onchange="toggleTrackChecked(${track.id})">
           </div>
 
-          <div class="flex-1 min-w-0 px-1 cursor-pointer" onclick="toggleTrackChecked(${track.id})">
-            <div class="text-xs sm:text-sm font-bold text-slate-100 group-hover:text-emerald-300 break-words [overflow-wrap:anywhere] leading-tight transition-colors">
-              ${escapeHtml(track.title)}
+          <div class="track-body" onclick="toggleTrackChecked(${track.id})">
+            <div class="track-title">${escapeHtml(track.title)}</div>
+            <div class="track-meta">
+              <span class="duration-pill">${formatDuration(track.duration)}</span>
+              <span class="track-artist">${escapeHtml(track.artist || 'Sin artista')}</span>
             </div>
-            <div class="flex items-center gap-1.5 mt-0.5 text-[10px] sm:text-xs text-slate-400 break-words leading-snug">
-              <span class="font-mono font-semibold text-emerald-400/90 bg-emerald-950/60 border border-emerald-800/40 px-1 rounded text-[10px]">
-                ${formatDuration(track.duration)}
-              </span>
-              <span class="truncate">${escapeHtml(track.artist || 'Sin artista')}</span>
-            </div>
+            ${commentsHtml}
           </div>
 
-          <div class="flex items-center gap-1 shrink-0 pt-0.5 opacity-60 group-hover:opacity-100 transition-opacity no-print">
-            <button onclick="event.stopPropagation(); openEditModal(${track.id})" class="text-slate-400 hover:text-emerald-400 p-1" title="Editar">
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
+          <div class="track-actions no-print">
+            <button class="icon-action-btn" onclick="event.stopPropagation(); openEditModal(${track.id})" title="Editar tema y comentarios">
+              <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
             </button>
-            <button onclick="event.stopPropagation(); deleteTrack(${track.id})" class="text-slate-500 hover:text-rose-400 p-1" title="Eliminar">
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+            <button class="icon-action-btn delete" onclick="event.stopPropagation(); deleteTrack(${track.id})" title="Eliminar tema">
+              <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
             </button>
           </div>
         `;
@@ -1218,13 +1933,11 @@
       });
     }
 
-    // ARRASTRE TÁCTIL Y DE RATÓN UNIVERSAL
     let draggedRow = null;
     let dragIndex = -1;
 
     function setupDragEvents(row) {
       const handle = row.querySelector('.drag-handle');
-
       handle.addEventListener('pointerdown', (e) => {
         draggedRow = row;
         dragIndex = parseInt(row.dataset.index, 10);
@@ -1235,7 +1948,6 @@
           if (!draggedRow) return;
           const target = document.elementFromPoint(moveEvent.clientX, moveEvent.clientY);
           const targetRow = target ? target.closest('.track-item') : null;
-          
           document.querySelectorAll('.track-item').forEach(el => el.classList.remove('drag-target-indicator'));
           if (targetRow && targetRow !== draggedRow) {
             targetRow.classList.add('drag-target-indicator');
@@ -1253,7 +1965,6 @@
 
           const target = document.elementFromPoint(upEvent.clientX, upEvent.clientY);
           const targetRow = target ? target.closest('.track-item') : null;
-
           if (targetRow && targetRow !== draggedRow) {
             const targetIndex = parseInt(targetRow.dataset.index, 10);
             reorderTracks(dragIndex, targetIndex);
@@ -1277,7 +1988,6 @@
       renderTrackList();
     }
 
-    // GESTIÓN DE CHECKBOXES Y MÉTRICAS
     function toggleTrackChecked(id) {
       const tracks = getActiveTracks();
       const track = tracks.find(t => t.id === id);
@@ -1317,7 +2027,6 @@
 
       document.getElementById('checkedTimeDisplay').textContent = formatDuration(checkedSec);
       document.getElementById('checkedCountDisplay').textContent = `${checkedCount} de ${tracks.length} temas`;
-
       document.getElementById('totalTimeDisplay').textContent = formatDuration(totalSec);
       document.getElementById('totalCountDisplay').textContent = `${tracks.length} temas en lista`;
     }
@@ -1328,10 +2037,7 @@
       const s = sec % 60;
       const h = Math.floor(m / 60);
       const remM = m % 60;
-
-      if (h > 0) {
-        return `${h}h ${remM < 10 ? '0' : ''}${remM}m`;
-      }
+      if (h > 0) return `${h}h ${remM < 10 ? '0' : ''}${remM}m`;
       return `${m < 10 ? '0' : ''}${m}:${s < 10 ? '0' : ''}${s}`;
     }
 
@@ -1340,27 +2046,21 @@
       const trimmed = str.trim();
       if (/^\d+$/.test(trimmed)) return parseInt(trimmed, 10);
       const parts = trimmed.split(':');
-      if (parts.length === 2) {
-        return (parseInt(parts[0], 10) || 0) * 60 + (parseInt(parts[1], 10) || 0);
-      }
-      if (parts.length === 3) {
-        return (parseInt(parts[0], 10) || 0) * 3600 + (parseInt(parts[1], 10) || 0) * 60 + (parseInt(parts[2], 10) || 0);
-      }
+      if (parts.length === 2) return (parseInt(parts[0], 10) || 0) * 60 + (parseInt(parts[1], 10) || 0);
+      if (parts.length === 3) return (parseInt(parts[0], 10) || 0) * 3600 + (parseInt(parts[1], 10) || 0) * 60 + (parseInt(parts[2], 10) || 0);
       return 0;
     }
 
     function toggleDropdownMenu(e) {
       e.stopPropagation();
-      const menu = document.getElementById('actionMenu');
-      menu.classList.toggle('hidden');
+      document.getElementById('actionMenu').classList.toggle('hidden');
     }
 
     function hideDropdownMenu() {
-      const menu = document.getElementById('actionMenu');
-      menu.classList.add('hidden');
+      document.getElementById('actionMenu').classList.add('hidden');
     }
 
-    // IMPORTACIÓN Y EXPORTACIÓN TXT
+    // IMPORTACIÓN Y EXPORTACIÓN TXT (CON SOPORTE PARA // COMENTARIOS)
     function triggerTxtImport() {
       hideDropdownMenu();
       document.getElementById('txtFileInput').value = '';
@@ -1377,19 +2077,15 @@
       files.forEach((file) => {
         const reader = new FileReader();
         reader.onload = (event) => {
-          const content = event.target.result;
-          const parsedTracks = parseSetlistText(content);
-
+          const parsedTracks = parseSetlistText(event.target.result);
           if (parsedTracks.length > 0) {
             const listKey = 'list_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
             const listName = file.name.replace(/\.[^/.]+$/, "");
-            
             bandObj.setlists[listKey] = {
               name: listName,
               tracks: parsedTracks
             };
             bandObj.activeSetlistId = listKey;
-
             populateSetlistDropdown();
             renderTrackList();
             updateMetrics();
@@ -1409,6 +2105,13 @@
         let line = rawLine.trim();
         if (!line) return;
         line = line.replace(/^\d+[\.\-\)]\s*/, '');
+
+        let comments = "";
+        const commentIdx = line.indexOf("//");
+        if (commentIdx !== -1) {
+          comments = line.slice(commentIdx + 2).trim();
+          line = line.slice(0, commentIdx).trim();
+        }
 
         let title = line;
         let artist = "";
@@ -1433,10 +2136,10 @@
           title: title || "Tema sin título",
           artist: artist,
           duration: duration || 180,
-          checked: true
+          checked: true,
+          comments: comments
         });
       });
-
       return tracks;
     }
 
@@ -1455,7 +2158,11 @@
         const m = Math.floor(t.duration / 60);
         const s = t.duration % 60;
         const durStr = `${m < 10 ? '0' : ''}${m}:${s < 10 ? '0' : ''}${s}`;
-        txtContent += `${t.title} - ${t.artist || bandName} - ${durStr}\n`;
+        let line = `${t.title} - ${t.artist || bandName} - ${durStr}`;
+        if (t.comments && t.comments.trim()) {
+          line += ` // ${t.comments.trim().replace(/\r?\n/g, ' | ')}`;
+        }
+        txtContent += line + "\n";
       });
 
       const blob = new Blob([txtContent], { type: 'text/plain;charset=utf-8' });
@@ -1467,7 +2174,7 @@
       URL.revokeObjectURL(url);
     }
 
-    // MODAL DE GESTIÓN Y RENOMBRADO DE REPERTORIOS
+    // GESTIÓN DE REPERTORIOS
     function openSetlistsModal() {
       hideDropdownMenu();
       renamingSetlistId = null;
@@ -1485,10 +2192,7 @@
       renderModalSetlists();
       setTimeout(() => {
         const inp = document.getElementById(`renameInput_${id}`);
-        if (inp) {
-          inp.focus();
-          inp.select();
-        }
+        if (inp) { inp.focus(); inp.select(); }
       }, 20);
     }
 
@@ -1518,35 +2222,33 @@
       const container = document.getElementById('modalSetlistItems');
       container.innerHTML = '';
       const bandObj = appData.bands[currentBandKey];
-      
+
       Object.keys(bandObj.setlists).forEach(id => {
         const item = bandObj.setlists[id];
         const isCurrent = id === bandObj.activeSetlistId;
         const isRenaming = id === renamingSetlistId;
 
         const div = document.createElement('div');
-        div.className = `flex items-center justify-between gap-2 p-2 rounded border ${isCurrent ? 'border-emerald-500 bg-emerald-950/20' : 'border-slate-800 bg-slate-950/50'}`;
+        div.className = "setlist-row-item" + (isCurrent ? " active" : "");
 
         if (isRenaming) {
           div.innerHTML = `
-            <input type="text" id="renameInput_${id}" value="${escapeHtml(item.name)}" onkeydown="if(event.key==='Enter') confirmRenameSetlist('${id}'); if(event.key==='Escape') cancelRenameSetlist();" class="bg-slate-900 border border-emerald-500 rounded px-2 py-1 text-xs text-white flex-1 min-w-0 focus:outline-none">
-            <div class="flex items-center gap-1 shrink-0">
-              <button onclick="confirmRenameSetlist('${id}')" class="px-2 py-1 bg-emerald-600 hover:bg-emerald-500 text-white rounded text-[11px] font-medium">OK</button>
-              <button onclick="cancelRenameSetlist()" class="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded text-[11px]">Cancelar</button>
+            <input type="text" id="renameInput_${id}" class="form-input" style="padding:5px 8px;" value="${escapeHtml(item.name)}" onkeydown="if(event.key==='Enter') confirmRenameSetlist('${id}'); if(event.key==='Escape') cancelRenameSetlist();">
+            <div style="display:flex; gap:4px; flex-shrink:0;">
+              <button class="btn btn-emerald" onclick="confirmRenameSetlist('${id}')">OK</button>
+              <button class="btn" onclick="cancelRenameSetlist()">Cancelar</button>
             </div>
           `;
         } else {
           div.innerHTML = `
-            <div class="min-w-0 flex-1">
-              <span class="font-bold text-slate-200 block truncate">${escapeHtml(item.name)}</span>
-              <span class="text-[10px] text-slate-400 block">${item.tracks.length} temas</span>
+            <div style="min-width:0; flex:1;">
+              <div style="font-weight:700; color:#f1f5f9; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(item.name)}</div>
+              <div style="font-size:11px; color:#94a3b8;">${item.tracks.length} temas</div>
             </div>
-            <div class="flex items-center gap-1 shrink-0">
-              ${!isCurrent ? `<button onclick="activateSetlistFromModal('${id}')" class="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded text-[11px]">Activar</button>` : '<span class="text-[10px] text-emerald-400 font-bold px-1">Activo</span>'}
-              <button onclick="startRenameSetlist('${id}')" class="p-1 text-slate-400 hover:text-emerald-400" title="Renombrar repertorio">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
-              </button>
-              ${Object.keys(bandObj.setlists).length > 1 ? `<button onclick="deleteSetlist('${id}')" class="p-1 text-slate-500 hover:text-rose-400" title="Eliminar repertorio"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg></button>` : ''}
+            <div style="display:flex; align-items:center; gap:4px; flex-shrink:0;">
+              ${!isCurrent ? `<button class="btn" style="padding:4px 8px; font-size:11px;" onclick="activateSetlistFromModal('${id}')">Activar</button>` : '<span style="font-size:11px; color:#34d399; font-weight:700; padding:0 4px;">Activo</span>'}
+              <button class="icon-action-btn" onclick="startRenameSetlist('${id}')" title="Renombrar">&#9998;</button>
+              ${Object.keys(bandObj.setlists).length > 1 ? `<button class="icon-action-btn delete" onclick="deleteSetlist('${id}')" title="Eliminar">&#128465;</button>` : ''}
             </div>
           `;
         }
@@ -1568,10 +2270,7 @@
       pushUndoState();
       const bandObj = appData.bands[currentBandKey];
       const newId = 'list_' + Date.now();
-      bandObj.setlists[newId] = {
-        name: name,
-        tracks: []
-      };
+      bandObj.setlists[newId] = { name: name, tracks: [] };
       bandObj.activeSetlistId = newId;
 
       input.value = '';
@@ -1599,14 +2298,16 @@
       markAsModified();
     }
 
-    // MODAL DE EDICIÓN Y NUEVO TEMA
+    // MODAL AÑADIR / EDITAR CANCIÓN + COMENTARIOS
     function openAddModal() {
       document.getElementById('editModalTitle').textContent = "Añadir Nueva Canción";
       document.getElementById('editTrackId').value = "";
       document.getElementById('editTitleInput').value = "";
       document.getElementById('editArtistInput').value = "";
       document.getElementById('editDurationInput').value = "03:30";
+      document.getElementById('editCommentsInput').value = "";
       document.getElementById('editModal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('editTitleInput').focus(), 30);
     }
 
     function openEditModal(id) {
@@ -1616,10 +2317,10 @@
       document.getElementById('editTrackId').value = track.id;
       document.getElementById('editTitleInput').value = track.title;
       document.getElementById('editArtistInput').value = track.artist || "";
-      
       const m = Math.floor(track.duration / 60);
       const s = track.duration % 60;
       document.getElementById('editDurationInput').value = `${m < 10 ? '0' : ''}${m}:${s < 10 ? '0' : ''}${s}`;
+      document.getElementById('editCommentsInput').value = track.comments || "";
       document.getElementById('editModal').classList.remove('hidden');
     }
 
@@ -1632,6 +2333,7 @@
       const title = document.getElementById('editTitleInput').value.trim();
       const artist = document.getElementById('editArtistInput').value.trim();
       const durationStr = document.getElementById('editDurationInput').value;
+      const comments = document.getElementById('editCommentsInput').value.trim();
 
       if (!title) {
         alert("Escribe un título.");
@@ -1648,6 +2350,7 @@
           track.title = title;
           track.artist = artist;
           track.duration = duration;
+          track.comments = comments;
         }
       } else {
         tracks.push({
@@ -1655,7 +2358,8 @@
           title: title,
           artist: artist,
           duration: duration || 180,
-          checked: true
+          checked: true,
+          comments: comments
         });
       }
 
