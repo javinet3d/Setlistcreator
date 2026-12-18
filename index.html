@@ -954,9 +954,6 @@
 
   <!-- VISTA 1: PANTALLA DE INICIO DE SESIÓN -->
   <section id="loginView" class="login-view hidden">
-    <button class="login-settings-btn" onclick="openFirebaseModal()" data-tooltip="Configurar conexión de Firebase">
-      <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-    </button>
 
     <img src="./icon-192.png" alt="SetlistManager" style="width:72px; height:72px; border-radius:16px; box-shadow:0 10px 24px rgba(0,0,0,0.45);">
     <h1 style="margin:12px 0 2px; font-size:24px; font-weight:900; color:#f1f5f9;">SetlistManager</h1>
@@ -1087,7 +1084,7 @@
                 <span>Sincronizar desde Firebase</span>
               </button>
 
-              <button class="menu-item" onclick="openFirebaseModal(); hideAllMenus();">
+              <button id="menuFirebaseConfigItem" class="menu-item hidden" onclick="openFirebaseModal(); hideAllMenus();">
                 <span style="color:#fb923c;">&#9881;</span>
                 <span>Configurar conexión Firebase</span>
               </button>
@@ -1408,7 +1405,7 @@
         </ul>
 
         <div class="version-footer">
-          <div id="helpVersionLine">Versión de la PWA: 2.1.0 · Última versión: 18/12/2026</div>
+          <div id="helpVersionLine">Versión de la PWA: 2.1.1 · Última versión: 18/12/2026</div>
           <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
             <span id="helpSwStatus">Service Worker activo: comprobando...</span>
             <button class="btn" style="font-size:11px; padding:4px 8px;" onclick="checkForSwUpdate()" data-tooltip="Comprobar si existe una versión más nueva de la PWA">Buscar actualización</button>
@@ -1433,14 +1430,14 @@
     // CONSTANTES DE VERSIÓN Y CONFIGURACIÓN FIREBASE
     // (Rellena WEB_API_KEY y GOOGLE_WEB_CLIENT_ID antes de publicar en GitHub Pages)
     // =========================================================================
-    const APP_VERSION = '2.1.0';
+    const APP_VERSION = '2.1.1';
     const APP_DATE = '18/12/2026';
     const EXPECTED_SW_CACHE = 'setlistmanager-v' + APP_VERSION;
 
     const FIREBASE_APP_CONFIG = {
       DEFAULT_FIREBASE_DB_URL: 'https://setlist-manager-37c8f-default-rtdb.europe-west1.firebasedatabase.app',
-      DEFAULT_FIREBASE_WEB_API_KEY: '',
-      DEFAULT_GOOGLE_WEB_CLIENT_ID: '',
+      DEFAULT_FIREBASE_WEB_API_KEY: 'AIzaSyCV2LKceCkeIUsPsK8RPuiyhOhxUATHA2s',
+      DEFAULT_GOOGLE_WEB_CLIENT_ID: '810089119255-tebtovc73h9a6k7s74gf2flkpnbnkfk7.apps.googleusercontent.com',
       DEFAULT_NOTIFY_WEBHOOK_URL: ''
     };
 
@@ -2982,6 +2979,7 @@
 
       shieldBtn.classList.toggle('hidden', !isAdmin);
       menuAdmin.classList.toggle('hidden', !isAdmin);
+      document.getElementById('menuFirebaseConfigItem')?.classList.toggle('hidden', !isAdmin);
       if (isAdmin) {
         const n = pendingRequests.length;
         shieldBtn.classList.toggle('has-pending', n > 0);
