@@ -7,7 +7,7 @@
   <meta name="description" content="SetlistManager PWA - Gestor offline-first de repertorios para April Crew, Local 13 y Underground Escape." />
   <title>SetlistManager</title>
   <link rel="manifest" href="./manifest.json" />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23020617'/%3E%3Ccircle cx='14' cy='20' r='3.5' fill='%2310b981'/%3E%3Crect x='21' y='17.5' width='22' height='5' rx='2.5' fill='%2334d399'/%3E%3Ccircle cx='14' cy='32' r='3.5' fill='%2310b981'/%3E%3Crect x='21' y='29.5' width='22' height='5' rx='2.5' fill='%23e2e8f0'/%3E%3Ccircle cx='14' cy='44' r='3.5' fill='%2310b981'/%3E%3Crect x='21' y='41.5' width='16' height='5' rx='2.5' fill='%23e2e8f0'/%3E%3Ccircle cx='46' cy='44' r='5.5' fill='%2334d399'/%3E%3Crect x='49' y='18' width='3.5' height='26' fill='%2334d399'/%3E%3Cpolygon points='52.5,18 60,24 60,30 52.5,24' fill='%2338bdf8'/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%2306b6d4'/%3E%3Cstop offset='0.5' stop-color='%23ec4899'/%3E%3Cstop offset='1' stop-color='%23f59e0b'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Crect x='14' y='21' width='13' height='4.5' rx='2.2' fill='%23fde047'/%3E%3Crect x='14' y='30' width='13' height='4.5' rx='2.2' fill='%2310b981'/%3E%3Crect x='14' y='39' width='9' height='4.5' rx='2.2' fill='%23fff'/%3E%3Cpath d='M33 44V20l15-3v24' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='30' cy='44' r='4.5' fill='%23fff'/%3E%3Ccircle cx='45' cy='41' r='4.5' fill='%23fff'/%3E%3C/svg%3E" />
   <style>
     :root {
       --slate-950: #020617;
@@ -26,6 +26,7 @@
       --emerald-950: #022c22;
       --amber-400: #fbbf24;
       --amber-300: #fcd34d;
+      --orange-400: #fb923c;
       --cyan-400: #22d3ee;
       --sky-300: #7dd3fc;
       --rose-400: #fb7185;
@@ -54,25 +55,107 @@
       position: relative;
     }
 
+    /* LOGIN SCREEN (APK REPLICA) */
+    .login-screen {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 18px 36px;
+      position: relative;
+      background: var(--slate-950);
+    }
+    .login-gear-btn {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+    }
+    .login-logo {
+      width: 74px;
+      height: 74px;
+      border-radius: 18px;
+      object-fit: cover;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    }
+    .login-title {
+      font-size: 24px;
+      font-weight: 900;
+      margin: 12px 0 2px;
+      color: var(--slate-100);
+    }
+    .login-sub {
+      font-size: 12px;
+      color: var(--slate-400);
+      margin-bottom: 18px;
+      text-align: center;
+    }
+    .login-card {
+      width: 100%;
+      max-width: 410px;
+      background: var(--slate-900);
+      border: 1px solid var(--slate-800);
+      border-radius: 16px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+    .login-warn-card {
+      width: 100%;
+      max-width: 410px;
+      background: rgba(251, 191, 36, 0.12);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .login-error {
+      background: rgba(251, 113, 133, 0.12);
+      border: 1px solid rgba(251, 113, 133, 0.45);
+      color: var(--rose-400);
+      border-radius: 8px;
+      padding: 9px 10px;
+      font-size: 12px;
+    }
+    .pass-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .pass-wrap input { padding-right: 40px; }
+    .pass-toggle {
+      position: absolute;
+      right: 6px;
+      background: transparent;
+      border: none;
+      color: var(--slate-400);
+      cursor: pointer;
+      padding: 6px;
+      font-size: 14px;
+    }
+
+    /* TOPBAR */
     .topbar {
       background: var(--slate-900);
       border-bottom: 1px solid var(--slate-800);
       z-index: 30;
       flex-shrink: 0;
     }
-
     .topbar-row {
       display: flex;
       align-items: center;
       gap: 6px;
       padding: 6px 10px;
     }
-
     .topbar-row + .topbar-row {
       padding-top: 2px;
       padding-bottom: 6px;
     }
-
     .brand-btn {
       display: inline-flex;
       align-items: center;
@@ -80,13 +163,17 @@
       background: transparent;
       border: 1px solid transparent;
       border-radius: 8px;
-      padding: 3px;
+      padding: 2px;
       cursor: pointer;
-      color: var(--slate-100);
       flex-shrink: 0;
     }
-    .brand-btn:active { background: var(--slate-800); }
-
+    .brand-btn img {
+      width: 30px;
+      height: 30px;
+      border-radius: 7px;
+      object-fit: cover;
+      display: block;
+    }
     .divider-v {
       width: 1px;
       height: 22px;
@@ -94,24 +181,53 @@
       flex-shrink: 0;
     }
 
-    select.band-select, select.setlist-select {
+    /* BAND SELECTOR BUTTON WITH LOGO */
+    .band-btn {
       flex: 1;
       min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
       background: var(--slate-800);
-      color: var(--emerald-400);
       border: 1px solid var(--slate-700);
       border-radius: 8px;
-      padding: 6px 8px;
+      padding: 4px 8px;
+      cursor: pointer;
+      text-align: left;
+    }
+    .band-avatar {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1px solid var(--slate-700);
+      background: #fff;
+      flex-shrink: 0;
+    }
+    .band-avatar.dark-bg { background: #000; }
+    .band-btn-name {
+      flex: 1;
+      min-width: 0;
       font-weight: 700;
       font-size: calc(13.5px * min(var(--font-scale), 1.3));
-      outline: none;
+      color: var(--emerald-400);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
+    .band-btn-name.locked { color: var(--amber-300); }
+
     select.setlist-select {
+      flex: 1;
+      min-width: 0;
       background: var(--slate-900);
       color: var(--slate-200);
+      border: 1px solid var(--slate-800);
+      border-radius: 6px;
       font-weight: 500;
       padding: 5px 8px;
       font-size: calc(12px * min(var(--font-scale), 1.3));
+      outline: none;
     }
 
     .icon-btn {
@@ -131,11 +247,19 @@
     }
     .icon-btn:disabled { opacity: 0.4; cursor: default; }
     .icon-btn.primary { background: var(--emerald-600); border-color: var(--emerald-500); color: #fff; }
+    .icon-btn.amber-solid { background: var(--amber-400); border-color: var(--amber-300); color: var(--slate-950); font-weight: 800; }
     .icon-btn.install-btn { background: rgba(16,185,129,0.18); border-color: var(--emerald-500); color: var(--emerald-300); }
     .icon-btn.ghost { background: transparent; border-color: transparent; padding: 5px; }
     .icon-btn.cloud-synced { background: rgba(16,185,129,0.14); border-color: rgba(16,185,129,0.45); color: var(--emerald-400); }
-    .icon-btn.cloud-pending { background: rgba(251,191,36,0.14); border-color: rgba(251,191,36,0.5); color: var(--amber-400); }
+    .icon-btn.cloud-syncing { background: rgba(125,211,252,0.14); border-color: rgba(125,211,252,0.5); color: var(--sky-300); animation: pulse 1s infinite alternate; }
+    .icon-btn.cloud-pending { background: rgba(251,191,36,0.14); border-color: rgba(251,191,36,0.5); color: var(--amber-400); animation: pulse 1.2s infinite alternate; }
     .icon-btn.cloud-offline { background: var(--slate-800); border-color: var(--slate-700); color: var(--slate-400); }
+    .icon-btn.cloud-noaccess { background: rgba(251,113,133,0.14); border-color: rgba(251,113,133,0.45); color: var(--rose-400); }
+
+    @keyframes pulse {
+      from { opacity: 0.55; }
+      to { opacity: 1; }
+    }
 
     .repertoire-bar {
       display: flex;
@@ -153,6 +277,7 @@
       flex-shrink: 0;
     }
 
+    /* MAIN AREA & BAND WATERMARK */
     .main-area {
       flex: 1;
       display: flex;
@@ -161,9 +286,59 @@
       overflow: hidden;
       position: relative;
     }
+    .band-watermark {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 300px;
+      height: 300px;
+      border-radius: 50%;
+      object-fit: cover;
+      opacity: 0.10;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .summary-card, .track-list, .access-card-wrap {
+      position: relative;
+      z-index: 2;
+    }
+
+    /* ACCESS REQUEST CARD */
+    .access-card-wrap {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 6px;
+    }
+    .access-card {
+      width: 100%;
+      max-width: 420px;
+      background: rgba(15, 23, 42, 0.94);
+      border: 1px solid var(--slate-700);
+      border-radius: 16px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 11px;
+      text-align: center;
+    }
+    .access-card-logo {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1px solid var(--slate-700);
+      background: #fff;
+    }
+    .access-card-logo.dark-bg { background: #000; }
 
     .summary-card {
-      background: rgba(15, 23, 42, 0.88);
+      background: rgba(15, 23, 42, 0.85);
       border: 1px solid var(--slate-800);
       border-radius: 12px;
       padding: 8px;
@@ -212,6 +387,7 @@
       cursor: pointer;
     }
 
+    /* TRACK LIST */
     .track-list {
       flex: 1;
       overflow-y: auto;
@@ -220,13 +396,11 @@
       flex-direction: column;
       gap: 5px;
       -webkit-overflow-scrolling: touch;
-      position: relative;
     }
-
     .track-row {
       display: flex;
       align-items: flex-start;
-      background: rgba(15, 23, 42, 0.85);
+      background: rgba(15, 23, 42, 0.80);
       border: 1px solid var(--slate-800);
       border-radius: 10px;
       padding: 5px 4px;
@@ -242,7 +416,6 @@
       z-index: 20;
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
     }
-
     .track-left {
       display: flex;
       align-items: center;
@@ -250,7 +423,6 @@
       padding-top: 2px;
       flex-shrink: 0;
     }
-
     .drag-handle {
       width: 18px;
       height: 24px;
@@ -262,7 +434,6 @@
       touch-action: none;
     }
     .drag-handle:active { cursor: grabbing; color: var(--emerald-400); }
-
     .track-idx {
       font-family: ui-monospace, monospace;
       font-size: calc(10.5px * var(--font-scale));
@@ -271,7 +442,6 @@
       min-width: 16px;
       text-align: center;
     }
-
     .track-check {
       width: 22px;
       height: 22px;
@@ -290,13 +460,11 @@
       background: var(--emerald-500);
       border-color: var(--emerald-500);
     }
-
     .track-center {
       flex: 1;
       min-width: 0;
       padding: 1px 4px;
     }
-
     .track-title {
       font-size: calc(14px * var(--font-scale));
       font-weight: 700;
@@ -306,7 +474,6 @@
       word-break: break-word;
     }
     .track-title.unchecked { color: var(--slate-400); }
-
     .track-meta {
       display: flex;
       align-items: center;
@@ -315,7 +482,6 @@
       margin-top: 2px;
       cursor: pointer;
     }
-
     .pill-bpm {
       background: rgba(30, 41, 59, 0.9);
       border: 1px solid rgba(34, 211, 238, 0.45);
@@ -326,7 +492,6 @@
       font-size: calc(10.5px * var(--font-scale));
       font-weight: 600;
     }
-
     .pill-dur {
       background: rgba(2, 44, 34, 0.85);
       border: 1px solid rgba(16, 185, 129, 0.45);
@@ -337,13 +502,11 @@
       font-size: calc(11px * var(--font-scale));
       font-weight: 600;
     }
-
     .pill-note-icon {
       display: inline-flex;
       align-items: center;
       color: var(--amber-300);
     }
-
     .track-artist {
       font-size: calc(12px * var(--font-scale));
       color: var(--slate-400);
@@ -352,7 +515,6 @@
       white-space: nowrap;
       max-width: 100%;
     }
-
     .track-comments {
       margin-top: 5px;
       background: rgba(2, 6, 23, 0.86);
@@ -374,7 +536,6 @@
       white-space: pre-wrap;
       word-break: break-word;
     }
-
     .track-right {
       display: flex;
       align-items: center;
@@ -404,6 +565,7 @@
       line-height: 1.5;
     }
 
+    /* DROPDOWNS & MODALS */
     .menu-backdrop {
       position: fixed;
       inset: 0;
@@ -417,9 +579,9 @@
       border: 1px solid var(--slate-700);
       border-radius: 10px;
       padding: 6px 0;
-      min-width: 210px;
+      min-width: 220px;
       max-width: 90vw;
-      max-height: 75vh;
+      max-height: 78vh;
       overflow-y: auto;
       box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
     }
@@ -439,7 +601,7 @@
       border: none;
       color: var(--slate-200);
       padding: 10px 14px;
-      font-size: 14px;
+      font-size: 13.5px;
       text-align: left;
       cursor: pointer;
     }
@@ -447,6 +609,7 @@
     .dropdown-item.emerald { color: var(--emerald-400); }
     .dropdown-item.amber { color: var(--amber-300); }
     .dropdown-item.cyan { color: var(--cyan-400); }
+    .dropdown-item.orange { color: var(--orange-400); }
     .dropdown-item.rose { color: var(--rose-400); }
     .dropdown-sep { height: 1px; background: var(--slate-800); margin: 4px 0; }
     .zoom-row {
@@ -470,7 +633,7 @@
       position: fixed;
       inset: 0;
       z-index: 90;
-      background: rgba(2, 6, 23, 0.8);
+      background: rgba(2, 6, 23, 0.82);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -511,6 +674,7 @@
       border-top: 1px solid var(--slate-800);
     }
 
+    /* FULLSCREEN EDITOR */
     .fullscreen-modal {
       position: fixed;
       inset: 0;
@@ -523,7 +687,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 10px 10px;
+      padding: 10px;
       background: var(--slate-900);
       border-bottom: 1px solid var(--slate-800);
       flex-shrink: 0;
@@ -536,11 +700,11 @@
       flex-direction: column;
       gap: 10px;
     }
-    .field-group { display: flex; flex-direction: column; gap: 4px; }
+    .field-group { display: flex; flex-direction: column; gap: 4px; width: 100%; text-align: left; }
     .field-label { font-size: 11px; font-weight: 700; color: var(--slate-400); }
     .field-input, .field-textarea {
       width: 100%;
-      background: var(--slate-900);
+      background: var(--slate-950);
       border: 1px solid var(--slate-700);
       border-radius: 8px;
       color: var(--slate-100);
@@ -555,6 +719,28 @@
       display: grid;
       grid-template-columns: 1.4fr 0.8fr 0.85fr;
       gap: 8px;
+    }
+
+    /* ADMIN TABS */
+    .tab-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 5px;
+    }
+    .tab-btn {
+      background: var(--slate-800);
+      border: 1px solid var(--slate-700);
+      color: var(--slate-300);
+      border-radius: 8px;
+      padding: 7px 4px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: var(--emerald-600);
+      border-color: var(--emerald-500);
+      color: #fff;
     }
 
     .setlist-item {
@@ -613,7 +799,7 @@
 
     .hidden { display: none !important; }
     @media print {
-      .topbar, .bulk-row, .track-right, .drag-handle { display: none !important; }
+      .topbar, .bulk-row, .track-right, .drag-handle, .band-watermark { display: none !important; }
       body, #app, .track-list { overflow: visible !important; height: auto !important; background: #fff !important; color: #000 !important; }
       .track-row { background: #fff !important; border-color: #ccc !important; color: #000 !important; }
       .track-title, .track-artist, .track-comments-body { color: #000 !important; }
@@ -622,74 +808,156 @@
 </head>
 <body>
   <div id="app">
-    <header class="topbar">
-      <div class="topbar-row">
-        <button id="btnBrandHelp" class="brand-btn" title="Ayuda e instrucciones">
-          <svg width="28" height="28" viewBox="0 0 64 64" aria-hidden="true">
-            <rect width="64" height="64" rx="14" fill="#020617" stroke="#10b981" stroke-width="2"/>
-            <circle cx="14" cy="20" r="3.5" fill="#10b981"/>
-            <rect x="21" y="17.5" width="22" height="5" rx="2.5" fill="#34d399"/>
-            <circle cx="14" cy="32" r="3.5" fill="#10b981"/>
-            <rect x="21" y="29.5" width="22" height="5" rx="2.5" fill="#e2e8f0"/>
-            <circle cx="14" cy="44" r="3.5" fill="#10b981"/>
-            <rect x="21" y="41.5" width="16" height="5" rx="2.5" fill="#e2e8f0"/>
-            <circle cx="46" cy="44" r="5.5" fill="#34d399"/>
-            <rect x="49" y="18" width="3.5" height="26" fill="#34d399"/>
-            <polygon points="52.5,18 60,24 60,30 52.5,24" fill="#38bdf8"/>
-          </svg>
-        </button>
-        <div class="divider-v"></div>
-        <select id="bandSelect" class="band-select" aria-label="Seleccionar grupo">
-          <option value="april_crew">April Crew</option>
-          <option value="local_13">Local 13</option>
-          <option value="underground_escape">Underground Escape</option>
-        </select>
-        <button id="btnInstall" class="icon-btn install-btn hidden" title="Instalar app">Instalar</button>
-        <button id="btnHelp" class="icon-btn ghost" title="Ayuda">?</button>
-        <button id="btnMainMenu" class="icon-btn" title="Menú de opciones" aria-label="Menú">⋮</button>
-      </div>
+    <!-- LOGIN VIEW -->
+    <div id="loginView" class="login-screen hidden">
+      <button id="btnLoginGear" class="icon-btn login-gear-btn" title="Configurar conexión Firebase">⚙ Firebase</button>
+      <img src="./ic_app_icon.png" alt="SetlistManager" class="login-logo" />
+      <div class="login-title">SetlistManager</div>
+      <div class="login-sub">April Crew · Local 13 · Underground Escape</div>
 
-      <div class="topbar-row" style="justify-content: space-between;">
-        <button id="btnCloudStatus" class="icon-btn cloud-synced" title="Estado de sincronización">
-          <span id="cloudIcon">☁</span>
-          <span id="cloudLabel">Local</span>
-        </button>
-        <div style="display:flex; gap:6px; align-items:center;">
-          <button id="btnUndo" class="icon-btn" title="Deshacer último cambio" disabled>↶ Deshacer</button>
-          <button id="btnSaveCloud" class="icon-btn primary" title="Guardar cambios">Guardar</button>
-          <button id="btnAddTrack" class="icon-btn" title="Añadir nueva canción">+ Tema</button>
+      <div id="loginNoConfigWarn" class="login-warn-card hidden">
+        <div style="color:var(--amber-300); font-weight:700; font-size:13px;">Configura tu conexión Firebase</div>
+        <div style="color:var(--slate-300); font-size:11.5px; line-height:1.4;">
+          Por seguridad en GitHub, la URL y la Web API Key no vienen escritas en el código. Configúralas una sola vez en este navegador o entra en modo local.
         </div>
+        <button id="btnLoginConfigNow" class="icon-btn ghost" style="align-self:flex-start; color:var(--emerald-400); padding-left:0;">Configurar ahora →</button>
       </div>
 
-      <div class="repertoire-bar">
-        <span class="repertoire-label">REPERTORIO:</span>
-        <select id="setlistSelect" class="setlist-select" aria-label="Seleccionar repertorio"></select>
-        <button id="btnManageSetlists" class="icon-btn ghost" style="color:var(--slate-400);" title="Gestionar repertorios">Gestionar</button>
-      </div>
-    </header>
+      <div class="login-card">
+        <div id="loginCardTitle" style="font-size:17px; font-weight:700;">Iniciar sesión</div>
 
-    <main class="main-area">
-      <section class="summary-card">
-        <div class="summary-grid">
-          <div class="stat-box live">
-            <div class="stat-title">EN ESCENARIO</div>
-            <div id="statLiveDur" class="stat-val">00:00</div>
-            <div id="statLiveCount" class="stat-sub">0 de 0 temas</div>
-          </div>
-          <div class="stat-box">
-            <div class="stat-title">TOTAL REPERTORIO</div>
-            <div id="statTotalDur" class="stat-val">00:00</div>
-            <div id="statTotalCount" class="stat-sub">0 temas en lista</div>
+        <div id="loginNameGroup" class="field-group hidden">
+          <label class="field-label">Tu nombre / instrumento</label>
+          <input id="loginName" class="field-input" type="text" placeholder="Ej: Javi (Bajo)" />
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">Correo electrónico</label>
+          <input id="loginEmail" class="field-input" type="email" placeholder="tu@correo.com" autocomplete="email" />
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">Contraseña</label>
+          <div class="pass-wrap">
+            <input id="loginPass" class="field-input" type="password" placeholder="••••••••" autocomplete="current-password" />
+            <button id="btnTogglePass" class="pass-toggle" type="button" title="Mostrar/ocultar contraseña">👁</button>
           </div>
         </div>
-        <div class="bulk-row">
-          <button id="btnCheckAll" class="bulk-btn">Marcar Todo</button>
-          <button id="btnUncheckAll" class="bulk-btn">Desmarcar Todo</button>
-        </div>
-      </section>
 
-      <div id="trackList" class="track-list"></div>
-    </main>
+        <div id="loginErrorBox" class="login-error hidden"></div>
+
+        <button id="btnLoginSubmit" class="icon-btn primary" style="height:44px; font-size:14px;">Entrar</button>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:2px;">
+          <button id="btnToggleRegister" class="icon-btn ghost" style="color:var(--emerald-400); font-size:12px;">Crear cuenta nueva</button>
+          <button id="btnForgotPass" class="icon-btn ghost" style="color:var(--slate-400); font-size:12px;">Olvidé mi clave</button>
+        </div>
+
+        <div class="dropdown-sep"></div>
+
+        <button id="btnContinueLocal" class="icon-btn" style="height:38px; color:var(--slate-300);">
+          Entrar en modo local (offline / sin cuenta)
+        </button>
+      </div>
+    </div>
+
+    <!-- MAIN APP VIEW -->
+    <div id="mainView" class="hidden" style="display:flex; flex-direction:column; height:100%; overflow:hidden;">
+      <header class="topbar">
+        <!-- ROW 1: App Logo + Band Selector (with logo) + Admin Shield + Install + Login + Help + Menu -->
+        <div class="topbar-row">
+          <button id="btnBrandHelp" class="brand-btn" title="Acerca de SetlistManager y ayuda">
+            <img src="./ic_app_icon.png" alt="SetlistManager" />
+          </button>
+          <div class="divider-v"></div>
+          <button id="btnBandSelector" class="band-btn" title="Seleccionar grupo musical">
+            <img id="activeBandAvatar" class="band-avatar" src="./logo_april_crew.png" alt="" />
+            <span id="activeBandName" class="band-btn-name">April Crew</span>
+            <span style="color:var(--slate-300); font-size:13px;">▾</span>
+          </button>
+          <button id="btnAdminShield" class="icon-btn hidden" title="Administrar accesos y correos por banda">
+            <span>🛡</span><span id="adminBadgeCount" class="hidden">0</span>
+          </button>
+          <button id="btnInstall" class="icon-btn install-btn hidden" title="Instalar app">Instalar</button>
+          <button id="btnTopLogin" class="icon-btn hidden" style="color:var(--cyan-400);" title="Iniciar sesión con Firebase">Login</button>
+          <button id="btnHelp" class="icon-btn ghost" title="Ayuda">?</button>
+          <button id="btnMainMenu" class="icon-btn" title="Menú de opciones" aria-label="Menú">⋮</button>
+        </div>
+
+        <!-- ROW 2: Cloud Status + Undo + Save + Add Track -->
+        <div id="row2Actions" class="topbar-row" style="justify-content: space-between;">
+          <button id="btnCloudStatus" class="icon-btn cloud-synced" title="Estado de sincronización">
+            <span id="cloudIcon">☁</span>
+            <span id="cloudLabel">Local</span>
+          </button>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <button id="btnUndo" class="icon-btn" title="Deshacer último cambio" disabled>↶ Deshacer</button>
+            <button id="btnSaveCloud" class="icon-btn primary" title="Guardar cambios">Guardar</button>
+            <button id="btnAddTrack" class="icon-btn" title="Añadir nueva canción">+ Tema</button>
+          </div>
+        </div>
+
+        <!-- ROW 3: Setlist Selector + Manage -->
+        <div id="row3Repertoire" class="repertoire-bar">
+          <span class="repertoire-label">REPERTORIO:</span>
+          <select id="setlistSelect" class="setlist-select" aria-label="Seleccionar repertorio"></select>
+          <button id="btnManageSetlists" class="icon-btn ghost" style="color:var(--slate-400);" title="Gestionar repertorios">Gestionar</button>
+        </div>
+      </header>
+
+      <main class="main-area">
+        <img id="bandWatermark" class="band-watermark" src="./logo_april_crew.png" alt="" />
+
+        <!-- Access Restricted Card (when logged in without band access) -->
+        <div id="accessRestrictedView" class="access-card-wrap hidden">
+          <div class="access-card">
+            <img id="accessBandLogo" class="access-card-logo" src="./logo_april_crew.png" alt="" />
+            <div id="accessBandTitle" style="font-size:17px; font-weight:700;">Acceso restringido</div>
+            <div id="accessBandDesc" style="font-size:12.5px; color:var(--slate-400); line-height:1.4;"></div>
+            <div id="accessAlreadySent" class="hidden" style="width:100%; background:rgba(2,44,34,0.6); border:1px solid rgba(16,185,129,0.5); border-radius:10px; padding:12px;">
+              <div style="color:var(--emerald-300); font-weight:700; font-size:13.5px;">Solicitud enviada</div>
+              <div style="color:var(--slate-300); font-size:12px; margin-top:4px;">El administrador ha recibido tu petición. Cuando te apruebe, pulsa el botón de abajo para recargar.</div>
+            </div>
+            <div id="accessFormBox" style="width:100%; display:flex; flex-direction:column; gap:10px;">
+              <div class="field-group">
+                <label class="field-label">Tu nombre / instrumento</label>
+                <input id="reqNameInput" class="field-input" type="text" placeholder="Ej: Santi (Teclados)" />
+              </div>
+              <div class="field-group">
+                <label class="field-label">Mensaje opcional</label>
+                <input id="reqNoteInput" class="field-input" type="text" placeholder="Ej: Dame acceso al repertorio" />
+              </div>
+              <button id="btnSubmitAccessReq" class="icon-btn primary" style="height:42px; width:100%;">Solicitar acceso</button>
+            </div>
+            <button id="btnRefreshPerms" class="icon-btn" style="height:38px; width:100%; color:var(--cyan-400);">↻ Comprobar si ya tengo acceso</button>
+          </div>
+        </div>
+
+        <!-- Setlist Content (when user has access or local mode) -->
+        <div id="setlistContentView" style="display:flex; flex-direction:column; flex:1; overflow:hidden;">
+          <section class="summary-card">
+            <div class="summary-grid">
+              <div class="stat-box live">
+                <div class="stat-title">EN ESCENARIO</div>
+                <div id="statLiveDur" class="stat-val">00:00</div>
+                <div id="statLiveCount" class="stat-sub">0 de 0 temas</div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-title">TOTAL REPERTORIO</div>
+                <div id="statTotalDur" class="stat-val">00:00</div>
+                <div id="statTotalCount" class="stat-sub">0 temas en lista</div>
+              </div>
+            </div>
+            <div class="bulk-row">
+              <button id="btnCheckAll" class="bulk-btn">Marcar Todo</button>
+              <button id="btnUncheckAll" class="bulk-btn">Desmarcar Todo</button>
+            </div>
+          </section>
+
+          <div id="trackList" class="track-list"></div>
+        </div>
+      </main>
+    </div>
   </div>
 
   <input id="inputTxtFiles" type="file" accept=".txt,text/plain" multiple class="hidden" />
@@ -701,17 +969,26 @@
   <script>
     'use strict';
 
-    const APP_VERSION = '2.2.0';
+    const APP_VERSION = '2.4.0';
     const APP_DATE = '23/12/2026';
     const LOCAL_STORAGE_KEY = 'setlistmanager_pwa_state_v1';
     const SETTINGS_KEY = 'setlistmanager_pwa_settings_v1';
     const PENDING_OPS_KEY = 'setlistmanager_pwa_pending_ops_v1';
+    const AUTH_SESSION_KEY = 'setlistmanager_pwa_auth_v1';
+    const PERMS_CACHE_KEY = 'setlistmanager_pwa_perms_v1';
 
     const BAND_META = {
-      april_crew: { key: 'april_crew', name: 'April Crew' },
-      local_13: { key: 'local_13', name: 'Local 13' },
-      underground_escape: { key: 'underground_escape', name: 'Underground Escape' }
+      april_crew: { key: 'april_crew', name: 'April Crew', logo: './logo_april_crew.png', darkBg: false },
+      local_13: { key: 'local_13', name: 'Local 13', logo: './logo_local_13.png', darkBg: false },
+      underground_escape: { key: 'underground_escape', name: 'Underground Escape', logo: './logo_underground_escape.png', darkBg: true }
     };
+
+    function encodeEmailKey(email) {
+      return String(email || '').trim().toLowerCase().replace(/\./g, ',');
+    }
+    function decodeEmailKey(key) {
+      return String(key || '').trim().replace(/,/g, '.');
+    }
 
     function getDefaultState() {
       return {
@@ -779,16 +1056,29 @@
       };
     }
 
+    // ---- App State ----
     let appState = null;
-    let settings = { fontScale: 1.0, autoSave: true, firebaseUrl: 'https://setlist-manager-37c8f-default-rtdb.europe-west1.firebasedatabase.app' };
+    // Zero secrets hardcoded for safe GitHub hosting; configured once per browser in localStorage
+    let settings = { fontScale: 1.0, autoSave: true, firebaseUrl: '', firebaseApiKey: '', notifyWebhookUrl: '', localMode: false };
+    let authSession = null; // { uid, email, displayName, idToken, refreshToken, expiresAt }
+    let isAdmin = false;
+    let allowedBands = new Set();
+    let requestedBands = new Set();
+    let pendingRequests = [];
+    let bandMembersMap = { april_crew: [], local_13: [], underground_escape: [] };
     let pendingOps = [];
     let undoStack = [];
     const MAX_UNDO = 30;
     let expandedComments = new Set();
+    let isSyncingNow = false;
+    let autoSaveTimer = null;
+    let livePollTimer = null;
     let deferredInstallPrompt = null;
     let swRegistration = null;
     let toastTimer = null;
+    let isRegisterMode = false;
 
+    // ---- Utilities ----
     function formatDuration(totalSec) {
       const sec = Math.max(0, Number(totalSec) || 0);
       const m = Math.floor(sec / 60);
@@ -871,20 +1161,60 @@
       el.textContent = msg;
       el.classList.remove('hidden');
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.classList.add('hidden'), 2300);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
     }
 
     function saveLocal() {
       try { localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(appState)); } catch (_) {}
     }
-
     function saveSettings() {
       try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (_) {}
     }
-
     function savePendingOps() {
       try { localStorage.setItem(PENDING_OPS_KEY, JSON.stringify(pendingOps)); } catch (_) {}
     }
+    function savePermsCache() {
+      try {
+        localStorage.setItem(PERMS_CACHE_KEY, JSON.stringify({
+          isAdmin,
+          allowedBands: Array.from(allowedBands)
+        }));
+      } catch (_) {}
+    }
+    function loadPermsCache() {
+      try {
+        const p = JSON.parse(localStorage.getItem(PERMS_CACHE_KEY) || 'null');
+        if (p) {
+          isAdmin = !!p.isAdmin;
+          allowedBands = new Set(Array.isArray(p.allowedBands) ? p.allowedBands : []);
+        }
+      } catch (_) {}
+    }
+    function loadAuthSession() {
+      try {
+        const s = JSON.parse(localStorage.getItem(AUTH_SESSION_KEY) || 'null');
+        if (s && s.idToken && s.refreshToken && s.email) authSession = s;
+      } catch (_) {}
+    }
+    function saveAuthSession(session) {
+      authSession = session;
+      try {
+        if (session) localStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(session));
+        else localStorage.removeItem(AUTH_SESSION_KEY);
+      } catch (_) {}
+    }
+
+    function hasCloudConfig() {
+      return !!(settings.firebaseUrl && settings.firebaseUrl.startsWith('http') && settings.firebaseApiKey && settings.firebaseApiKey.trim().length > 10);
+    }
+
+    function hasAccessToBand(bandKey) {
+      if (!authSession) return true; // Modo local offline nunca bloquea al usuario
+      return isAdmin || allowedBands.has(bandKey);
+    }
+
+    function getActiveBandData() { return appState.bands[appState.activeBand]; }
+    function getActiveSetlist() { const b = getActiveBandData(); return b && b.setlists[b.activeSetlistId]; }
 
     function enqueueOp(bandKey) {
       if (!pendingOps.includes(bandKey)) {
@@ -900,14 +1230,22 @@
       document.getElementById('btnUndo').disabled = undoStack.length === 0;
     }
 
+    function scheduleAutoSave(bandKey) {
+      if (!settings.autoSave || !navigator.onLine || !authSession || !hasCloudConfig() || !hasAccessToBand(bandKey)) return;
+      clearTimeout(autoSaveTimer);
+      autoSaveTimer = setTimeout(() => {
+        flushPendingOps(false);
+      }, 1100);
+    }
+
     function mutateState(recordUndo = true, markPending = true) {
       if (recordUndo) pushUndo();
       saveLocal();
-      if (markPending) enqueueOp(appState.activeBand);
-      render();
-      if (markPending && settings.autoSave && navigator.onLine) {
-        flushPendingOps(false);
+      if (markPending) {
+        enqueueOp(appState.activeBand);
+        scheduleAutoSave(appState.activeBand);
       }
+      render();
     }
 
     function undoLast() {
@@ -917,6 +1255,7 @@
         appState = normalizeState(prev) || appState;
         saveLocal();
         enqueueOp(appState.activeBand);
+        scheduleAutoSave(appState.activeBand);
         render();
         showToast('Último cambio deshecho');
       } catch (_) {}
@@ -928,47 +1267,330 @@
       saveSettings();
     }
 
-    function getActiveBandData() {
-      return appState.bands[appState.activeBand];
+    // ---- Firebase Auth & RTDB REST API ----
+    function parseFirebaseError(code) {
+      const c = String(code || '');
+      if (c.includes('EMAIL_EXISTS')) return 'Ese correo ya está registrado. Inicia sesión.';
+      if (c.includes('EMAIL_NOT_FOUND')) return 'No existe ninguna cuenta con ese correo.';
+      if (c.includes('INVALID_PASSWORD') || c.includes('INVALID_LOGIN_CREDENTIALS')) return 'Correo o contraseña incorrectos.';
+      if (c.includes('WEAK_PASSWORD')) return 'La contraseña debe tener al menos 6 caracteres.';
+      if (c.includes('INVALID_EMAIL')) return 'Formato de correo electrónico inválido.';
+      if (c.includes('API_KEY_INVALID')) return 'La Web API Key de Firebase no es válida.';
+      if (c.includes('TOO_MANY_ATTEMPTS')) return 'Demasiados intentos. Espera unos minutos.';
+      return c || 'Error de autenticación';
     }
 
-    function getActiveSetlist() {
-      const b = getActiveBandData();
-      return b && b.setlists[b.activeSetlistId];
+    async function getValidIdToken() {
+      if (!authSession || !hasCloudConfig()) return null;
+      if (Date.now() + 120000 < (authSession.expiresAt || 0)) {
+        return authSession.idToken;
+      }
+      try {
+        const res = await fetch('https://securetoken.googleapis.com/v1/token?key=' + encodeURIComponent(settings.firebaseApiKey.trim()), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(authSession.refreshToken)
+        });
+        if (!res.ok) return null;
+        const json = await res.json();
+        const updated = Object.assign({}, authSession, {
+          idToken: json.id_token,
+          refreshToken: json.refresh_token || authSession.refreshToken,
+          expiresAt: Date.now() + (parseInt(json.expires_in || '3600', 10) * 1000)
+        });
+        saveAuthSession(updated);
+        return updated.idToken;
+      } catch (_) {
+        return null;
+      }
     }
 
+    async function rtdbFetch(method, path, bodyObj) {
+      const token = await getValidIdToken();
+      if (!token) throw new Error('Sesión no iniciada');
+      const base = settings.firebaseUrl.trim().replace(/\/+$/, '');
+      const sep = path.includes('?') ? '&' : '?';
+      const url = base + path + sep + 'auth=' + encodeURIComponent(token);
+      const opts = { method, headers: { Accept: 'application/json' } };
+      if (bodyObj !== undefined) {
+        opts.headers['Content-Type'] = 'application/json; charset=utf-8';
+        opts.body = JSON.stringify(bodyObj);
+      }
+      const res = await fetch(url, opts);
+      if (res.status === 401 || res.status === 403) throw new Error('Sin permiso en Firebase (HTTP ' + res.status + ')');
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const text = await res.text();
+      return text && text !== 'null' ? JSON.parse(text) : null;
+    }
+
+    async function refreshPermissionsAndSync(notify = false) {
+      if (!authSession || !hasCloudConfig() || !navigator.onLine) {
+        updateCloudStatusUI();
+        if (notify && !navigator.onLine) showToast('Sin conexión: trabajando con copia local.');
+        return;
+      }
+      if (isSyncingNow) return;
+      isSyncingNow = true;
+      updateCloudStatusUI();
+      try {
+        const emailKey = encodeEmailKey(authSession.email);
+        const adminVal = await rtdbFetch('GET', '/admins/' + encodeURIComponent(emailKey) + '.json').catch(() => false);
+        isAdmin = adminVal === true;
+        const allowed = new Set();
+        if (isAdmin) {
+          Object.keys(BAND_META).forEach((k) => allowed.add(k));
+        } else {
+          for (const bKey of Object.keys(BAND_META)) {
+            const ok = await rtdbFetch('GET', '/band_access/' + bKey + '/' + encodeURIComponent(emailKey) + '.json').catch(() => false);
+            if (ok === true) allowed.add(bKey);
+          }
+        }
+        allowedBands = allowed;
+        savePermsCache();
+
+        if (!allowed.has(appState.activeBand) && allowed.size > 0) {
+          appState.activeBand = Array.from(allowed)[0];
+          saveLocal();
+        }
+
+        // 1. Subir pendientes locales primero (local es la fuente de verdad)
+        for (const pBand of pendingOps.slice()) {
+          if (allowed.has(pBand) && appState.bands[pBand]) {
+            try {
+              await rtdbFetch('PUT', '/bands/' + pBand + '.json', appState.bands[pBand]);
+              pendingOps = pendingOps.filter((k) => k !== pBand);
+              savePendingOps();
+            } catch (_) {}
+          }
+        }
+
+        // 2. Bajar datos remotos de bandas sin cambios pendientes
+        let syncedAny = false;
+        for (const bKey of allowed) {
+          if (pendingOps.includes(bKey)) continue;
+          try {
+            const remote = await rtdbFetch('GET', '/bands/' + bKey + '.json');
+            if (remote && remote.setlists && typeof remote.setlists === 'object') {
+              const temp = normalizeState({ activeBand: bKey, bands: { [bKey]: remote } });
+              if (temp && temp.bands[bKey]) {
+                appState.bands[bKey] = temp.bands[bKey];
+                syncedAny = true;
+              }
+            }
+          } catch (_) {}
+        }
+        saveLocal();
+
+        if (isAdmin) {
+          await loadAdminDataInternal();
+        }
+        if (notify) {
+          if (allowed.size === 0) showToast('Conectado. Solicita acceso a la banda que necesites.');
+          else showToast(syncedAny ? 'Sincronizado desde Firebase.' : 'Sincronización completada.');
+        }
+      } catch (err) {
+        if (notify) showToast('Error de sincronización: ' + err.message);
+      } finally {
+        isSyncingNow = false;
+        render();
+      }
+    }
+
+    async function loadAdminDataInternal() {
+      if (!isAdmin || !navigator.onLine) return;
+      try {
+        const reqRoot = await rtdbFetch('GET', '/access_requests.json');
+        const list = [];
+        if (reqRoot && typeof reqRoot === 'object') {
+          Object.keys(reqRoot).forEach((bKey) => {
+            const bandNode = reqRoot[bKey];
+            if (!bandNode || typeof bandNode !== 'object') return;
+            Object.keys(bandNode).forEach((uid) => {
+              const r = bandNode[uid];
+              if (r && typeof r === 'object') {
+                list.push({
+                  uid: r.uid || uid,
+                  email: r.email || '',
+                  name: r.name || '',
+                  bandKey: r.bandKey || bKey,
+                  note: r.note || '',
+                  timestamp: r.timestamp || 0
+                });
+              }
+            });
+          });
+        }
+        pendingRequests = list.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+
+        const accRoot = await rtdbFetch('GET', '/band_access.json');
+        const map = { april_crew: [], local_13: [], underground_escape: [] };
+        if (accRoot && typeof accRoot === 'object') {
+          Object.keys(accRoot).forEach((bKey) => {
+            const node = accRoot[bKey];
+            if (!node || typeof node !== 'object') return;
+            const emails = [];
+            Object.keys(node).forEach((ek) => {
+              if (node[ek] === true) emails.push(decodeEmailKey(ek));
+            });
+            map[bKey] = emails.sort();
+          });
+        }
+        bandMembersMap = map;
+
+        const hook = await rtdbFetch('GET', '/config/notifyWebhookUrl.json').catch(() => '');
+        if (typeof hook === 'string' && hook.trim()) {
+          settings.notifyWebhookUrl = hook.trim();
+          saveSettings();
+        }
+      } catch (_) {}
+    }
+
+    async function flushPendingOps(notify = false) {
+      if (!navigator.onLine || !authSession || !hasCloudConfig()) {
+        updateCloudStatusUI();
+        if (notify && !authSession) showToast('Guardado en el dispositivo (modo local).');
+        else if (notify && !navigator.onLine) showToast('Guardado en el dispositivo (offline).');
+        return;
+      }
+      if (isSyncingNow) return;
+      const toUpload = pendingOps.filter((bKey) => hasAccessToBand(bKey));
+      if (toUpload.length === 0) {
+        if (notify) await refreshPermissionsAndSync(true);
+        return;
+      }
+      isSyncingNow = true;
+      updateCloudStatusUI();
+      let ok = 0;
+      try {
+        for (const bKey of toUpload) {
+          const bData = appState.bands[bKey];
+          if (!bData) continue;
+          await rtdbFetch('PUT', '/bands/' + bKey + '.json', bData);
+          pendingOps = pendingOps.filter((k) => k !== bKey);
+          savePendingOps();
+          ok++;
+        }
+        if (notify && ok > 0) showToast('Guardado en Firebase.');
+      } catch (err) {
+        if (notify) showToast('Guardado en local. Error nube: ' + err.message);
+      } finally {
+        isSyncingNow = false;
+        updateCloudStatusUI();
+      }
+    }
+
+    // ---- Cloud Status Button ----
     function updateCloudStatusUI() {
       const btn = document.getElementById('btnCloudStatus');
       const icon = document.getElementById('cloudIcon');
       const label = document.getElementById('cloudLabel');
+      if (!btn) return;
       btn.className = 'icon-btn';
-      if (!navigator.onLine) {
+      const activeBand = appState.activeBand;
+      const pending = pendingOps.includes(activeBand);
+
+      if (authSession && !hasAccessToBand(activeBand)) {
+        btn.classList.add('cloud-noaccess');
+        icon.textContent = '🔒';
+        label.textContent = 'Sin acceso';
+      } else if (isSyncingNow) {
+        btn.classList.add('cloud-syncing');
+        icon.textContent = '↻';
+        label.textContent = 'Sincronizando';
+      } else if (!navigator.onLine) {
         btn.classList.add('cloud-offline');
         icon.textContent = '⚠';
-        label.textContent = pendingOps.length > 0 ? 'Offline (' + pendingOps.length + ')' : 'Offline';
-      } else if (pendingOps.length > 0) {
+        label.textContent = pending ? 'Offline*' : 'Offline';
+      } else if (!authSession || !hasCloudConfig()) {
+        btn.classList.add('cloud-offline');
+        icon.textContent = '☁';
+        label.textContent = 'Local';
+      } else if (pending) {
         btn.classList.add('cloud-pending');
         icon.textContent = '↑';
-        label.textContent = 'Pendiente (' + pendingOps.length + ')';
+        label.textContent = 'Pendiente';
       } else {
         btn.classList.add('cloud-synced');
         icon.textContent = '☁';
-        label.textContent = 'Al día';
+        label.textContent = 'Nube OK';
       }
     }
 
-    async function flushPendingOps(notify = false) {
-      if (!navigator.onLine || pendingOps.length === 0) {
-        updateCloudStatusUI();
+    // ---- View Switching (Login vs Main) ----
+    function showLoginScreen() {
+      document.getElementById('loginView').classList.remove('hidden');
+      document.getElementById('mainView').classList.add('hidden');
+      document.getElementById('loginNoConfigWarn').classList.toggle('hidden', hasCloudConfig());
+      document.getElementById('loginErrorBox').classList.add('hidden');
+    }
+
+    function showMainScreen() {
+      document.getElementById('loginView').classList.add('hidden');
+      document.getElementById('mainView').classList.remove('hidden');
+      render();
+    }
+
+    // ---- Main Render ----
+    function render() {
+      const bKey = appState.activeBand;
+      const bMeta = BAND_META[bKey] || BAND_META.april_crew;
+      const allowed = hasAccessToBand(bKey);
+
+      // Update Band Button + Watermark logos
+      const avatar = document.getElementById('activeBandAvatar');
+      avatar.src = bMeta.logo;
+      avatar.className = 'band-avatar' + (bMeta.darkBg ? ' dark-bg' : '');
+
+      const bNameEl = document.getElementById('activeBandName');
+      bNameEl.textContent = bMeta.name;
+      bNameEl.className = 'band-btn-name' + (allowed ? '' : ' locked');
+
+      document.getElementById('bandWatermark').src = bMeta.logo;
+
+      // Admin Shield & Top Login button
+      const shieldBtn = document.getElementById('btnAdminShield');
+      const badgeEl = document.getElementById('adminBadgeCount');
+      if (authSession && isAdmin) {
+        shieldBtn.classList.remove('hidden');
+        if (pendingRequests.length > 0) {
+          shieldBtn.className = 'icon-btn amber-solid';
+          badgeEl.textContent = String(pendingRequests.length);
+          badgeEl.classList.remove('hidden');
+        } else {
+          shieldBtn.className = 'icon-btn';
+          badgeEl.classList.add('hidden');
+        }
+      } else {
+        shieldBtn.classList.add('hidden');
+      }
+
+      document.getElementById('btnTopLogin').classList.toggle('hidden', !!authSession);
+      document.getElementById('row2Actions').classList.toggle('hidden', !allowed);
+      document.getElementById('row3Repertoire').classList.toggle('hidden', !allowed);
+
+      const restrictedView = document.getElementById('accessRestrictedView');
+      const contentView = document.getElementById('setlistContentView');
+
+      if (!allowed) {
+        restrictedView.classList.remove('hidden');
+        contentView.classList.add('hidden');
+        const logoEl = document.getElementById('accessBandLogo');
+        logoEl.src = bMeta.logo;
+        logoEl.className = 'access-card-logo' + (bMeta.darkBg ? ' dark-bg' : '');
+        document.getElementById('accessBandTitle').textContent = 'Acceso restringido a ' + bMeta.name;
+        document.getElementById('accessBandDesc').textContent = 'Tu cuenta (' + (authSession ? authSession.email : '') + ') todavía no está autorizada para ver ni editar las listas de ' + bMeta.name + '.';
+        const already = requestedBands.has(bKey);
+        document.getElementById('accessAlreadySent').classList.toggle('hidden', !already);
+        document.getElementById('accessFormBox').classList.toggle('hidden', already);
+        document.getElementById('btnSubmitAccessReq').textContent = 'Solicitar acceso a ' + bMeta.name;
+        if (authSession && authSession.displayName && !document.getElementById('reqNameInput').value) {
+          document.getElementById('reqNameInput').value = authSession.displayName;
+        }
         return;
       }
-      updateCloudStatusUI();
-      if (notify) showToast('Guardado en local. (Sincronización en nube requiere token activo)');
-    }
 
-    function render() {
-      const bandSel = document.getElementById('bandSelect');
-      bandSel.value = appState.activeBand;
+      restrictedView.classList.add('hidden');
+      contentView.classList.remove('hidden');
 
       const bandData = getActiveBandData();
       const setSel = document.getElementById('setlistSelect');
@@ -1139,6 +1761,7 @@
       window.open(url, '_blank', 'noopener,noreferrer');
     }
 
+    // ---- Drag & Drop with Viewport Clamping & Auto-Scroll ----
     let dragState = null;
 
     function attachDragHandlers(handle, row, trackId) {
@@ -1160,13 +1783,13 @@
         const autoScrollLoop = () => {
           if (!dragState) return;
           const rect = listEl.getBoundingClientRect();
-          const topZone = rect.top + 80;
-          const botZone = rect.bottom - 80;
+          const topZone = rect.top + 95;
+          const botZone = rect.bottom - 95;
           let delta = 0;
           if (dragState.lastY < topZone) {
-            delta = -Math.max(4, Math.min(18, (topZone - dragState.lastY) * 0.25));
+            delta = -Math.max(5, Math.min(20, (topZone - dragState.lastY) * 0.28));
           } else if (dragState.lastY > botZone) {
-            delta = Math.max(4, Math.min(18, (dragState.lastY - botZone) * 0.25));
+            delta = Math.max(5, Math.min(20, (dragState.lastY - botZone) * 0.28));
           }
           if (delta !== 0) {
             listEl.scrollTop += delta;
@@ -1192,6 +1815,7 @@
           handle.removeEventListener('pointercancel', onEnd);
           saveLocal();
           enqueueOp(appState.activeBand);
+          scheduleAutoSave(appState.activeBand);
           render();
         };
 
@@ -1228,17 +1852,18 @@
       }
     }
 
+    // ---- Overlays & Dropdowns ----
     function clearOverlay() {
       document.getElementById('overlayRoot').innerHTML = '';
     }
 
-    function positionDropdown(menu, anchorEl) {
+    function positionDropdown(menu, anchorEl, alignLeft = false) {
       const r = anchorEl.getBoundingClientRect();
       menu.style.visibility = 'hidden';
       document.getElementById('overlayRoot').appendChild(menu);
       const mw = menu.offsetWidth;
       const mh = menu.offsetHeight;
-      let left = r.right - mw;
+      let left = alignLeft ? r.left : (r.right - mw);
       if (left < 8) left = 8;
       if (left + mw > window.innerWidth - 8) left = window.innerWidth - mw - 8;
       let top = r.bottom + 4;
@@ -1246,6 +1871,34 @@
       menu.style.left = left + 'px';
       menu.style.top = top + 'px';
       menu.style.visibility = 'visible';
+    }
+
+    function openBandDropdown(anchorEl) {
+      clearOverlay();
+      const root = document.getElementById('overlayRoot');
+      const backdrop = document.createElement('div');
+      backdrop.className = 'menu-backdrop';
+      backdrop.addEventListener('click', clearOverlay);
+      root.appendChild(backdrop);
+
+      const menu = document.createElement('div');
+      menu.className = 'dropdown-menu';
+      Object.values(BAND_META).forEach((band) => {
+        const allowed = hasAccessToBand(band.key);
+        const active = band.key === appState.activeBand;
+        const btn = document.createElement('button');
+        btn.className = 'dropdown-item' + (active ? ' emerald' : '');
+        btn.innerHTML = `<img src="${band.logo}" class="band-avatar ${band.darkBg ? 'dark-bg' : ''}" style="width:24px;height:24px;" alt="" /><span style="flex:1;font-weight:${active ? 700 : 400};">${band.name}</span>${!allowed ? '<span title="Sin acceso">🔒</span>' : ''}`;
+        btn.addEventListener('click', () => {
+          clearOverlay();
+          appState.activeBand = band.key;
+          expandedComments.clear();
+          saveLocal();
+          render();
+        });
+        menu.appendChild(btn);
+      });
+      positionDropdown(menu, anchorEl, true);
     }
 
     function openTrackMenu(anchorEl, track) {
@@ -1266,7 +1919,6 @@
         b.addEventListener('click', () => { clearOverlay(); toggleComments(track.id); });
         menu.appendChild(b);
       }
-
       if (track.link && track.link.trim()) {
         const b = document.createElement('button');
         b.className = 'dropdown-item emerald';
@@ -1274,7 +1926,6 @@
         b.addEventListener('click', () => { clearOverlay(); openExternalLink(track.link); });
         menu.appendChild(b);
       }
-
       const editBtn = document.createElement('button');
       editBtn.className = 'dropdown-item cyan';
       editBtn.textContent = 'Editar';
@@ -1295,7 +1946,7 @@
       });
       menu.appendChild(delBtn);
 
-      positionDropdown(menu, anchorEl);
+      positionDropdown(menu, anchorEl, false);
     }
 
     function openMainMenu(anchorEl) {
@@ -1309,9 +1960,25 @@
       const menu = document.createElement('div');
       menu.className = 'dropdown-menu';
 
+      // Session header
+      const header = document.createElement('div');
+      header.style.cssText = 'padding:6px 14px;';
+      header.innerHTML = `<div style="font-size:10px;font-weight:700;color:${isAdmin ? 'var(--emerald-400)' : 'var(--slate-400)'};">${authSession ? (isAdmin ? 'ADMINISTRADOR' : 'SESIÓN ACTIVA') : 'MODO LOCAL'}</div><div style="font-size:12px;color:var(--slate-200);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${authSession ? authSession.email : 'Sin cuenta vinculada'}</div>`;
+      menu.appendChild(header);
+
+      if (authSession && isAdmin) {
+        const adm = document.createElement('button');
+        adm.className = 'dropdown-item emerald';
+        adm.textContent = '🛡 Administrar Accesos (' + pendingRequests.length + ' pend.)';
+        adm.addEventListener('click', () => { clearOverlay(); openAdminDialog(); });
+        menu.appendChild(adm);
+      }
+
+      const sep0 = document.createElement('div'); sep0.className = 'dropdown-sep'; menu.appendChild(sep0);
+
       const secZoom = document.createElement('div');
       secZoom.className = 'dropdown-section';
-      secZoom.textContent = 'Tamaño de letra (' + Math.round(settings.fontScale * 100) + '%)';
+      secZoom.textContent = 'Tamaño de letra (' + Math.round(settings.fontScale * 100) + '%) · O haz pinch';
       menu.appendChild(secZoom);
 
       const zRow = document.createElement('div');
@@ -1319,39 +1986,369 @@
       const zMinus = document.createElement('button'); zMinus.textContent = 'A-';
       const zReset = document.createElement('button'); zReset.textContent = '100%';
       const zPlus = document.createElement('button'); zPlus.textContent = 'A+';
-      zMinus.addEventListener('click', () => { applyFontScale(settings.fontScale - 0.1); secZoom.textContent = 'Tamaño de letra (' + Math.round(settings.fontScale * 100) + '%)'; });
-      zReset.addEventListener('click', () => { applyFontScale(1.0); secZoom.textContent = 'Tamaño de letra (100%)'; });
-      zPlus.addEventListener('click', () => { applyFontScale(settings.fontScale + 0.1); secZoom.textContent = 'Tamaño de letra (' + Math.round(settings.fontScale * 100) + '%)'; });
+      zMinus.addEventListener('click', () => { applyFontScale(settings.fontScale - 0.1); secZoom.textContent = 'Tamaño de letra (' + Math.round(settings.fontScale * 100) + '%) · O haz pinch'; });
+      zReset.addEventListener('click', () => { applyFontScale(1.0); secZoom.textContent = 'Tamaño de letra (100%) · O haz pinch'; });
+      zPlus.addEventListener('click', () => { applyFontScale(settings.fontScale + 0.1); secZoom.textContent = 'Tamaño de letra (' + Math.round(settings.fontScale * 100) + '%) · O haz pinch'; });
       zRow.append(zMinus, zReset, zPlus);
       menu.appendChild(zRow);
 
       const sep1 = document.createElement('div'); sep1.className = 'dropdown-sep'; menu.appendChild(sep1);
 
-      const secLists = document.createElement('div');
-      secLists.className = 'dropdown-section';
-      secLists.textContent = 'Listas, TXT y JSON';
-      menu.appendChild(secLists);
+      const secCloud = document.createElement('div');
+      secCloud.className = 'dropdown-section';
+      secCloud.textContent = 'Nube Firebase';
+      menu.appendChild(secCloud);
 
-      const items = [
-        ['Administrar Repertorios', 'amber', () => openManageSetlistsModal()],
-        ['Importar TXT (1 o varios)', 'emerald', () => document.getElementById('inputTxtFiles').click()],
-        ['Exportar lista actual a TXT', '', () => exportCurrentTxt()],
-        ['Exportar copia (.json)', 'emerald', () => exportMasterJson()],
-        ['Importar copia (.json)', 'cyan', () => document.getElementById('inputJsonFile').click()],
-        ['Imprimir / PDF', '', () => window.print()],
-        ['Ayuda e Instrucciones', 'amber', () => openHelpModal()]
-      ];
-      items.forEach(([label, cls, fn]) => {
-        const b = document.createElement('button');
-        b.className = 'dropdown-item ' + cls;
-        b.textContent = label;
-        b.addEventListener('click', () => { clearOverlay(); fn(); });
-        menu.appendChild(b);
+      const autoBtn = document.createElement('button');
+      autoBtn.className = 'dropdown-item ' + (settings.autoSave ? 'emerald' : '');
+      autoBtn.textContent = settings.autoSave ? 'Autoguardado: ACTIVADO' : 'Autoguardado: DESACTIVADO';
+      autoBtn.addEventListener('click', () => {
+        settings.autoSave = !settings.autoSave;
+        saveSettings();
+        autoBtn.textContent = settings.autoSave ? 'Autoguardado: ACTIVADO' : 'Autoguardado: DESACTIVADO';
+        autoBtn.className = 'dropdown-item ' + (settings.autoSave ? 'emerald' : '');
+        showToast(settings.autoSave ? 'Autoguardado activado.' : 'Autoguardado desactivado.');
       });
+      menu.appendChild(autoBtn);
 
-      positionDropdown(menu, anchorEl);
+      const syncBtn = document.createElement('button');
+      syncBtn.className = 'dropdown-item amber';
+      syncBtn.textContent = 'Sincronizar desde Firebase';
+      syncBtn.addEventListener('click', () => {
+        clearOverlay();
+        if (!authSession) showLoginScreen();
+        else refreshPermissionsAndSync(true);
+      });
+      menu.appendChild(syncBtn);
+
+      const cfgBtn = document.createElement('button');
+      cfgBtn.className = 'dropdown-item orange';
+      cfgBtn.textContent = 'Configurar conexión Firebase';
+      cfgBtn.addEventListener('click', () => { clearOverlay(); openFirebaseConfigDialog(); });
+      menu.appendChild(cfgBtn);
+
+      if (hasAccessToBand(appState.activeBand)) {
+        const sep2 = document.createElement('div'); sep2.className = 'dropdown-sep'; menu.appendChild(sep2);
+        const secLists = document.createElement('div');
+        secLists.className = 'dropdown-section';
+        secLists.textContent = 'Listas, TXT y JSON';
+        menu.appendChild(secLists);
+
+        const listItems = [
+          ['Importar TXT (1 o varios)', 'emerald', () => document.getElementById('inputTxtFiles').click()],
+          ['Exportar lista actual a TXT', '', () => exportCurrentTxt()],
+          ['Exportar copia (.json)', 'emerald', () => exportMasterJson()],
+          ['Importar copia (.json)', 'cyan', () => document.getElementById('inputJsonFile').click()],
+          ['Administrar Repertorios', 'amber', () => openManageSetlistsModal()],
+          ['Imprimir / PDF', '', () => window.print()]
+        ];
+        listItems.forEach(([label, cls, fn]) => {
+          const b = document.createElement('button');
+          b.className = 'dropdown-item ' + cls;
+          b.textContent = label;
+          b.addEventListener('click', () => { clearOverlay(); fn(); });
+          menu.appendChild(b);
+        });
+      }
+
+      const sep3 = document.createElement('div'); sep3.className = 'dropdown-sep'; menu.appendChild(sep3);
+
+      const helpBtn = document.createElement('button');
+      helpBtn.className = 'dropdown-item amber';
+      helpBtn.textContent = 'Ayuda e Instrucciones';
+      helpBtn.addEventListener('click', () => { clearOverlay(); openHelpModal(); });
+      menu.appendChild(helpBtn);
+
+      const authBtn = document.createElement('button');
+      if (authSession) {
+        authBtn.className = 'dropdown-item rose';
+        authBtn.textContent = 'Cerrar sesión';
+        authBtn.addEventListener('click', () => {
+          clearOverlay();
+          logoutUser();
+        });
+      } else {
+        authBtn.className = 'dropdown-item emerald';
+        authBtn.textContent = 'Iniciar sesión / Cuenta';
+        authBtn.addEventListener('click', () => {
+          clearOverlay();
+          showLoginScreen();
+        });
+      }
+      menu.appendChild(authBtn);
+
+      positionDropdown(menu, anchorEl, false);
     }
 
+    function logoutUser() {
+      clearTimeout(autoSaveTimer);
+      saveAuthSession(null);
+      isAdmin = false;
+      allowedBands = new Set();
+      pendingRequests = [];
+      requestedBands = new Set();
+      settings.localMode = false;
+      saveSettings();
+      savePermsCache();
+      showToast('Sesión cerrada.');
+      showLoginScreen();
+    }
+
+    // ---- Firebase Connection Config Dialog ----
+    function openFirebaseConfigDialog() {
+      clearOverlay();
+      const root = document.getElementById('overlayRoot');
+      const backdrop = document.createElement('div');
+      backdrop.className = 'modal-backdrop';
+      const box = document.createElement('div');
+      box.className = 'modal-box';
+      box.innerHTML = `
+        <div class="modal-header">
+          <span>Conexión Firebase y Login</span>
+          <button id="fcClose" class="icon-btn ghost">✕</button>
+        </div>
+        <div class="modal-body">
+          <div style="font-size:12px; color:var(--slate-400); line-height:1.4;">
+            Tus claves se guardan únicamente en este navegador (<code>localStorage</code>) y nunca en el código de GitHub.
+          </div>
+          <div class="field-group">
+            <label class="field-label">URL Realtime Database</label>
+            <input id="fcUrl" class="field-input" type="url" placeholder="https://tu-proyecto-rtdb.europe-west1.firebasedatabase.app" />
+          </div>
+          <div class="field-group">
+            <label class="field-label">Firebase Web API Key</label>
+            <input id="fcKey" class="field-input" type="password" placeholder="AIzaSy..." />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button id="fcCancel" class="icon-btn">Cancelar</button>
+          <button id="fcSave" class="icon-btn primary">Guardar</button>
+        </div>
+      `;
+      backdrop.appendChild(box);
+      root.appendChild(backdrop);
+
+      const urlEl = box.querySelector('#fcUrl');
+      const keyEl = box.querySelector('#fcKey');
+      urlEl.value = settings.firebaseUrl || '';
+      keyEl.value = settings.firebaseApiKey || '';
+
+      box.querySelector('#fcSave').addEventListener('click', () => {
+        const cleanUrl = urlEl.value.trim().replace(/\/+$/, '');
+        if (cleanUrl && !cleanUrl.startsWith('http')) {
+          showToast('URL de Firebase inválida.');
+          return;
+        }
+        settings.firebaseUrl = cleanUrl;
+        settings.firebaseApiKey = keyEl.value.trim();
+        saveSettings();
+        clearOverlay();
+        document.getElementById('loginNoConfigWarn').classList.toggle('hidden', hasCloudConfig());
+        showToast('Parámetros de Firebase guardados.');
+        if (authSession) refreshPermissionsAndSync(true);
+      });
+      box.querySelector('#fcClose').addEventListener('click', clearOverlay);
+      box.querySelector('#fcCancel').addEventListener('click', clearOverlay);
+      backdrop.addEventListener('click', (e) => { if (e.target === backdrop) clearOverlay(); });
+    }
+
+    // ---- Admin Access Dialog (3 tabs: Solicitudes, Bandas, Email) ----
+    function openAdminDialog() {
+      clearOverlay();
+      let activeTab = 0;
+      let selectedBand = 'april_crew';
+
+      const root = document.getElementById('overlayRoot');
+      const backdrop = document.createElement('div');
+      backdrop.className = 'modal-backdrop';
+      const box = document.createElement('div');
+      box.className = 'modal-box';
+      box.innerHTML = `
+        <div class="modal-header">
+          <span>Administrar Accesos</span>
+          <div style="display:flex; gap:4px;">
+            <button id="admRefresh" class="icon-btn ghost" style="color:var(--emerald-400);" title="Recargar">↻</button>
+            <button id="admClose" class="icon-btn ghost">✕</button>
+          </div>
+        </div>
+        <div class="modal-body">
+          <div class="tab-bar">
+            <button id="tabReq" class="tab-btn active">Solicitudes</button>
+            <button id="tabBands" class="tab-btn">Bandas</button>
+            <button id="tabEmail" class="tab-btn">Email</button>
+          </div>
+          <div id="admTabContent" style="display:flex; flex-direction:column; gap:8px;"></div>
+        </div>
+        <div class="modal-footer">
+          <button id="admClose2" class="icon-btn primary">Cerrar</button>
+        </div>
+      `;
+      backdrop.appendChild(box);
+      root.appendChild(backdrop);
+
+      const renderTab = () => {
+        box.querySelector('#tabReq').textContent = 'Solicitudes (' + pendingRequests.length + ')';
+        box.querySelector('#tabReq').className = 'tab-btn' + (activeTab === 0 ? ' active' : '');
+        box.querySelector('#tabBands').className = 'tab-btn' + (activeTab === 1 ? ' active' : '');
+        box.querySelector('#tabEmail').className = 'tab-btn' + (activeTab === 2 ? ' active' : '');
+
+        const cont = box.querySelector('#admTabContent');
+        cont.innerHTML = '';
+
+        if (activeTab === 0) {
+          if (pendingRequests.length === 0) {
+            cont.innerHTML = '<div style="color:var(--slate-400); font-size:12.5px; padding:14px 0;">No hay solicitudes pendientes en este momento.</div>';
+          } else {
+            pendingRequests.forEach((req) => {
+              const card = document.createElement('div');
+              card.style.cssText = 'background:var(--slate-950); border:1px solid var(--slate-800); border-radius:10px; padding:10px; display:flex; flex-direction:column; gap:4px;';
+              const bName = (BAND_META[req.bandKey] && BAND_META[req.bandKey].name) || req.bandKey;
+              card.innerHTML = `
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+                  <strong style="font-size:13px;"></strong>
+                  <span style="background:rgba(251,191,36,0.16); color:var(--amber-300); font-size:10px; font-weight:700; padding:2px 6px; border-radius:5px;">${bName}</span>
+                </div>
+                <div style="font-size:11.5px; color:var(--cyan-400);"></div>
+                ${req.note ? '<div style="font-size:11px; color:var(--slate-400);"></div>' : ''}
+                <div style="display:flex; gap:8px; margin-top:4px;">
+                  <button class="icon-btn primary btn-ok" style="flex:1;">Aprobar</button>
+                  <button class="icon-btn btn-no" style="flex:1; color:var(--rose-400);">Rechazar</button>
+                </div>
+              `;
+              card.querySelector('strong').textContent = req.name || req.email;
+              card.querySelectorAll('div')[1].textContent = req.email;
+              if (req.note) card.querySelectorAll('div')[2].textContent = '"' + req.note + '"';
+
+              card.querySelector('.btn-ok').addEventListener('click', async () => {
+                try {
+                  const ek = encodeURIComponent(encodeEmailKey(req.email));
+                  await rtdbFetch('PUT', '/band_access/' + req.bandKey + '/' + ek + '.json', true);
+                  await rtdbFetch('DELETE', '/access_requests/' + req.bandKey + '/' + req.uid + '.json');
+                  await loadAdminDataInternal();
+                  showToast('Acceso concedido a ' + req.email);
+                  render();
+                  renderTab();
+                } catch (e) { showToast('Error: ' + e.message); }
+              });
+              card.querySelector('.btn-no').addEventListener('click', async () => {
+                try {
+                  await rtdbFetch('DELETE', '/access_requests/' + req.bandKey + '/' + req.uid + '.json');
+                  await loadAdminDataInternal();
+                  showToast('Solicitud rechazada.');
+                  render();
+                  renderTab();
+                } catch (e) { showToast('Error: ' + e.message); }
+              });
+              cont.appendChild(card);
+            });
+          }
+        } else if (activeTab === 1) {
+          const bBar = document.createElement('div');
+          bBar.className = 'tab-bar';
+          Object.values(BAND_META).forEach((b) => {
+            const bt = document.createElement('button');
+            bt.className = 'tab-btn' + (selectedBand === b.key ? ' active' : '');
+            bt.textContent = b.name.replace('Underground Escape', 'U. Escape');
+            bt.addEventListener('click', () => { selectedBand = b.key; renderTab(); });
+            bBar.appendChild(bt);
+          });
+          cont.appendChild(bBar);
+
+          const addRow = document.createElement('div');
+          addRow.style.cssText = 'display:flex; gap:6px;';
+          addRow.innerHTML = '<input id="admNewEmail" class="field-input" type="email" placeholder="correo@gmail.com" style="padding:7px 10px;" /><button id="admAddBtn" class="icon-btn primary">Añadir</button>';
+          cont.appendChild(addRow);
+
+          addRow.querySelector('#admAddBtn').addEventListener('click', async () => {
+            const email = addRow.querySelector('#admNewEmail').value.trim().toLowerCase();
+            if (!email.includes('@') || !email.includes('.')) { showToast('Correo inválido.'); return; }
+            try {
+              const ek = encodeURIComponent(encodeEmailKey(email));
+              await rtdbFetch('PUT', '/band_access/' + selectedBand + '/' + ek + '.json', true);
+              await loadAdminDataInternal();
+              showToast(email + ' añadido.');
+              renderTab();
+            } catch (e) { showToast('Error: ' + e.message); }
+          });
+
+          const members = bandMembersMap[selectedBand] || [];
+          if (members.length === 0) {
+            const emp = document.createElement('div');
+            emp.style.cssText = 'color:var(--slate-400); font-size:12px; padding:8px 0;';
+            emp.textContent = 'Aún no hay correos asignados.';
+            cont.appendChild(emp);
+          } else {
+            members.forEach((mEmail) => {
+              const mRow = document.createElement('div');
+              mRow.className = 'setlist-item';
+              mRow.innerHTML = '<span style="flex:1; font-size:12.5px; overflow:hidden; text-overflow:ellipsis;"></span><button class="icon-btn ghost" style="color:var(--rose-400);" title="Revocar acceso">🗑</button>';
+              mRow.querySelector('span').textContent = mEmail;
+              mRow.querySelector('button').addEventListener('click', async () => {
+                try {
+                  const ek = encodeURIComponent(encodeEmailKey(mEmail));
+                  await rtdbFetch('DELETE', '/band_access/' + selectedBand + '/' + ek + '.json');
+                  await loadAdminDataInternal();
+                  showToast('Acceso revocado para ' + mEmail);
+                  renderTab();
+                } catch (e) { showToast('Error: ' + e.message); }
+              });
+              cont.appendChild(mRow);
+            });
+          }
+        } else {
+          cont.innerHTML = `
+            <div style="font-size:11.5px; color:var(--slate-400);">URL de Google Apps Script (Web App) para recibir aviso por correo cuando alguien pida acceso:</div>
+            <input id="admWebhook" class="field-input" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
+            <button id="admSaveHook" class="icon-btn primary">Guardar Webhook en Firebase</button>
+            <div class="dropdown-sep"></div>
+            <button id="admPushAll" class="icon-btn" style="color:var(--emerald-300); border-color:rgba(16,185,129,0.45);">Subir las 3 bandas locales a Firebase</button>
+          `;
+          cont.querySelector('#admWebhook').value = settings.notifyWebhookUrl || '';
+          cont.querySelector('#admSaveHook').addEventListener('click', async () => {
+            const val = cont.querySelector('#admWebhook').value.trim();
+            try {
+              await rtdbFetch('PUT', '/config/notifyWebhookUrl.json', val);
+              settings.notifyWebhookUrl = val;
+              saveSettings();
+              showToast('Webhook guardado en Firebase.');
+            } catch (e) { showToast('Error: ' + e.message); }
+          });
+          cont.querySelector('#admPushAll').addEventListener('click', async () => {
+            let count = 0;
+            for (const bKey of Object.keys(BAND_META)) {
+              if (appState.bands[bKey]) {
+                try {
+                  await rtdbFetch('PUT', '/bands/' + bKey + '.json', appState.bands[bKey]);
+                  pendingOps = pendingOps.filter((k) => k !== bKey);
+                  count++;
+                } catch (_) {}
+              }
+            }
+            savePendingOps();
+            updateCloudStatusUI();
+            showToast('Subidas ' + count + ' bandas a Firebase.');
+          });
+        }
+      };
+
+      box.querySelector('#tabReq').addEventListener('click', () => { activeTab = 0; renderTab(); });
+      box.querySelector('#tabBands').addEventListener('click', () => { activeTab = 1; renderTab(); });
+      box.querySelector('#tabEmail').addEventListener('click', () => { activeTab = 2; renderTab(); });
+      box.querySelector('#admRefresh').addEventListener('click', async () => {
+        await loadAdminDataInternal();
+        render();
+        renderTab();
+        showToast('Panel actualizado.');
+      });
+      box.querySelector('#admClose').addEventListener('click', clearOverlay);
+      box.querySelector('#admClose2').addEventListener('click', clearOverlay);
+      backdrop.addEventListener('click', (e) => { if (e.target === backdrop) clearOverlay(); });
+
+      renderTab();
+      loadAdminDataInternal().then(() => { render(); renderTab(); });
+    }
+
+    // ---- Fullscreen Track Editor (with unsaved changes confirmation) ----
     function openTrackEditor(track) {
       clearOverlay();
       const isEdit = !!track;
@@ -1426,15 +2423,28 @@
         fLink.value !== init.link ||
         fComments.value !== init.comments;
 
+      const closeEditor = () => {
+        window.removeEventListener('keydown', onKey);
+        clearOverlay();
+      };
+
       const requestClose = () => {
         if (hasChanges()) {
           if (confirm('Tienes cambios sin guardar en esta canción. ¿Descartar cambios?')) {
-            clearOverlay();
+            closeEditor();
           }
         } else {
-          clearOverlay();
+          closeEditor();
         }
       };
+
+      const onKey = (ev) => {
+        if (ev.key === 'Escape') {
+          ev.preventDefault();
+          requestClose();
+        }
+      };
+      window.addEventListener('keydown', onKey);
 
       wrap.querySelector('#edCancel').addEventListener('click', requestClose);
       wrap.querySelector('#edSave').addEventListener('click', () => {
@@ -1466,18 +2476,18 @@
             comments: fComments.value.trim()
           });
         }
-        clearOverlay();
+        closeEditor();
         mutateState(false, true);
         showToast(isEdit ? 'Canción actualizada' : 'Canción añadida');
       });
     }
 
+    // ---- Manage Setlists Modal ----
     function openManageSetlistsModal() {
       clearOverlay();
       const root = document.getElementById('overlayRoot');
       const backdrop = document.createElement('div');
       backdrop.className = 'modal-backdrop';
-
       const box = document.createElement('div');
       box.className = 'modal-box';
       box.innerHTML = `
@@ -1493,6 +2503,7 @@
           <div id="setlistsContainer" style="display:flex; flex-direction:column; gap:6px;"></div>
         </div>
         <div class="modal-footer">
+          <button id="btnPushFbModal" class="icon-btn" style="color:var(--emerald-300);">Subir a Firebase</button>
           <button id="btnBackupJsonModal" class="icon-btn">Backup JSON</button>
           <button id="mClose2" class="icon-btn primary">Cerrar</button>
         </div>
@@ -1579,16 +2590,13 @@
               if (confirm('¿Eliminar el repertorio "' + s.name + '"?')) {
                 pushUndo();
                 delete band.setlists[sId];
-                if (band.activeSetlistId === sId) {
-                  band.activeSetlistId = Object.keys(band.setlists)[0];
-                }
+                if (band.activeSetlistId === sId) band.activeSetlistId = Object.keys(band.setlists)[0];
                 mutateState(false, true);
                 renderSets();
               }
             });
             row.appendChild(del);
           }
-
           container.appendChild(row);
         });
       };
@@ -1609,12 +2617,17 @@
         renderSets();
       });
 
+      box.querySelector('#btnPushFbModal').addEventListener('click', () => {
+        enqueueOp(appState.activeBand);
+        flushPendingOps(true);
+      });
       box.querySelector('#btnBackupJsonModal').addEventListener('click', exportMasterJson);
       box.querySelector('#mClose').addEventListener('click', clearOverlay);
       box.querySelector('#mClose2').addEventListener('click', clearOverlay);
       backdrop.addEventListener('click', (e) => { if (e.target === backdrop) clearOverlay(); });
     }
 
+    // ---- Help & Version Modal ----
     function openHelpModal() {
       clearOverlay();
       const root = document.getElementById('overlayRoot');
@@ -1624,18 +2637,21 @@
       box.className = 'modal-box';
       box.innerHTML = `
         <div class="modal-header">
-          <span>Ayuda e Instrucciones · SetlistManager</span>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <img src="./ic_app_icon.png" alt="" style="width:28px;height:28px;border-radius:7px;" />
+            <span>Ayuda · SetlistManager</span>
+          </div>
           <button id="hClose" class="icon-btn ghost">✕</button>
         </div>
         <div class="modal-body" style="font-size:13px; color:var(--slate-300); line-height:1.45;">
-          <p style="margin:0;">Gestor de repertorios 100 % offline-first para <strong>April Crew</strong>, <strong>Local 13</strong> y <strong>Underground Escape</strong>.</p>
+          <p style="margin:0;">Gestor de repertorios 100 % offline-first con login Firebase Auth, control de acceso por banda, panel de administrador y autoguardado para <strong>April Crew</strong>, <strong>Local 13</strong> y <strong>Underground Escape</strong>.</p>
           <ul style="margin:4px 0; padding-left:18px; display:flex; flex-direction:column; gap:5px;">
-            <li><strong>Reordenar:</strong> Mantén pulsado el asa izquierda (⋮⋮) y arrastra hacia arriba o abajo. La lista hace scroll automático al acercarte a los bordes.</li>
-            <li><strong>Notas / Comentarios:</strong> Pulsa en el título, BPM, duración o artista para mostrar u ocultar las notas. Haz <strong>doble clic</strong> sobre el recuadro de notas para abrir el editor.</li>
-            <li><strong>BPM y enlaces:</strong> Puedes escribir texto libre en BPM (ej. <em>120 / 140</em>) y añadir una URL de referencia para reproducirla con el icono ▶.</li>
-            <li><strong>Duplicar listas:</strong> En <em>Gestionar</em> puedes crear, activar, duplicar, renombrar o eliminar repertorios.</li>
-            <li><strong>Deshacer:</strong> Cada cambio (incluido un arrastre completo) guarda un paso de deshacer.</li>
-            <li><strong>Instalar en Chrome:</strong> Usa el botón <em>Instalar</em> de la cabecera o abre el menú ⋮ de Chrome → <em>Instalar aplicación</em> / <em>Añadir a pantalla de inicio</em>.</li>
+            <li><strong>Login y seguridad:</strong> Configura tu URL y Web API Key de Firebase desde la pantalla de inicio de sesión o el menú (⋮). Las claves se guardan solo en tu navegador.</li>
+            <li><strong>Reordenar:</strong> Mantén pulsado el asa izquierda (⋮⋮) y arrastra. La lista hace scroll automático al acercarte a los bordes sin soltar el tema.</li>
+            <li><strong>Notas / Comentarios:</strong> Pulsa en título, BPM, duración o artista para mostrar u ocultar las notas. Haz <strong>doble clic</strong> en el recuadro de notas para editar.</li>
+            <li><strong>BPM y enlaces:</strong> Texto libre en BPM (ej. <em>120 / 140</em>) y URL de reproducción accesible desde el icono ▶.</li>
+            <li><strong>Zoom con pellizco (pinch):</strong> Pellizca con dos dedos o usa A- / 100% / A+ en el menú.</li>
+            <li><strong>Instalar en Chrome:</strong> Pulsa <em>Instalar</em> en la barra superior o menú ⋮ de Chrome → <em>Instalar aplicación</em>.</li>
           </ul>
           <div class="help-meta">
             <div>Versión de la PWA: <strong>${APP_VERSION}</strong> · Última versión: <strong>${APP_DATE}</strong></div>
@@ -1664,7 +2680,7 @@
             swEl.textContent = active;
             const expected = 'setlistmanager-v' + APP_VERSION;
             if (active !== expected && active !== 'Ninguna') {
-              warnEl.textContent = 'Aviso: la caché activa (' + active + ') no coincide con la versión ' + expected + '. Pulsa "Buscar actualización" y recarga.';
+              warnEl.textContent = 'Aviso: la caché activa (' + active + ') no coincide con ' + expected + '. Pulsa "Buscar actualización" y recarga.';
               warnEl.classList.remove('hidden');
             }
           } else {
@@ -1679,9 +2695,9 @@
         if (swRegistration && swRegistration.update) {
           try {
             await swRegistration.update();
-            showToast('Comprobación de actualización completada. Recarga la página si hay nueva versión.');
+            showToast('Comprobación completada. Recarga si hay nueva versión.');
           } catch (_) {
-            showToast('No se pudo comprobar actualización sin conexión.');
+            showToast('No se pudo comprobar sin conexión.');
           }
         } else {
           showToast('Service Worker aún no registrado.');
@@ -1693,6 +2709,7 @@
       backdrop.addEventListener('click', (e) => { if (e.target === backdrop) clearOverlay(); });
     }
 
+    // ---- Import / Export TXT & JSON ----
     function downloadText(filename, content, mime) {
       const blob = new Blob([content], { type: mime + ';charset=utf-8' });
       const url = URL.createObjectURL(blob);
@@ -1719,13 +2736,10 @@
       const lines = activeSet.tracks.map((t) => {
         const artist = t.artist || appState.activeBand;
         let line = t.title + ' - ' + artist + ' - ' + formatMMSS(t.duration);
-        if (t.comments && t.comments.trim()) {
-          line += ' // ' + t.comments.replace(/\r?\n/g, ' | ');
-        }
+        if (t.comments && t.comments.trim()) line += ' // ' + t.comments.replace(/\r?\n/g, ' | ');
         return line;
       });
-      const safeName = activeSet.name.replace(/\s+/g, '_') + '_setlist.txt';
-      downloadText(safeName, lines.join('\n') + '\n', 'text/plain');
+      downloadText(activeSet.name.replace(/\s+/g, '_') + '_setlist.txt', lines.join('\n') + '\n', 'text/plain');
     }
 
     function parseTxtSetlist(text) {
@@ -1745,9 +2759,7 @@
         let title = line, artist = '', duration = 180;
         const parts = line.split('-').map((p) => p.trim());
         if (parts.length >= 3) {
-          title = parts[0];
-          artist = parts[1];
-          duration = parseDuration(parts[2]);
+          title = parts[0]; artist = parts[1]; duration = parseDuration(parts[2]);
         } else if (parts.length === 2) {
           title = parts[0];
           if (/[:\d]+/.test(parts[1])) duration = parseDuration(parts[1]);
@@ -1758,35 +2770,169 @@
       return tracks;
     }
 
-    function bootApp() {
-      try {
-        const savedSettings = JSON.parse(localStorage.getItem(SETTINGS_KEY) || 'null');
-        if (savedSettings && typeof savedSettings === 'object') {
-          settings = Object.assign(settings, savedSettings);
+    // ---- Pinch-to-Zoom Global ----
+    function setupPinchZoom() {
+      let startDist = 0;
+      let startScale = 1;
+      const appEl = document.getElementById('app');
+      appEl.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 2) {
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          startDist = Math.hypot(dx, dy);
+          startScale = settings.fontScale || 1;
         }
-      } catch (_) {}
+      }, { passive: true });
+      appEl.addEventListener('touchmove', (e) => {
+        if (e.touches.length === 2 && startDist > 20) {
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          const dist = Math.hypot(dx, dy);
+          const factor = dist / startDist;
+          applyFontScale(startScale * factor);
+          showToast('Zoom ' + Math.round(settings.fontScale * 100) + '%');
+        }
+      }, { passive: true });
+      appEl.addEventListener('touchend', () => { startDist = 0; }, { passive: true });
+    }
 
+    // ---- Boot ----
+    function bootApp() {
+      // 1. Load local storage immediately
       try {
-        const savedPending = JSON.parse(localStorage.getItem(PENDING_OPS_KEY) || '[]');
-        if (Array.isArray(savedPending)) pendingOps = savedPending;
+        const s = JSON.parse(localStorage.getItem(SETTINGS_KEY) || 'null');
+        if (s && typeof s === 'object') settings = Object.assign(settings, s);
       } catch (_) {}
-
       try {
-        const savedState = JSON.parse(localStorage.getItem(LOCAL_STORAGE_KEY) || 'null');
-        appState = normalizeState(savedState) || getDefaultState();
+        const p = JSON.parse(localStorage.getItem(PENDING_OPS_KEY) || '[]');
+        if (Array.isArray(p)) pendingOps = p;
+      } catch (_) {}
+      try {
+        const st = JSON.parse(localStorage.getItem(LOCAL_STORAGE_KEY) || 'null');
+        appState = normalizeState(st) || getDefaultState();
       } catch (_) {
         appState = getDefaultState();
       }
+      loadAuthSession();
+      loadPermsCache();
 
+      // 2. Apply settings
       applyFontScale(settings.fontScale || 1.0);
-      render();
+      setupPinchZoom();
 
-      document.getElementById('bandSelect').addEventListener('change', (e) => {
-        appState.activeBand = e.target.value;
-        expandedComments.clear();
-        saveLocal();
-        render();
+      // 3. Paint UI immediately (Login if no session & not in localMode; otherwise Main Screen)
+      if (authSession || settings.localMode) {
+        showMainScreen();
+      } else {
+        showLoginScreen();
+      }
+
+      // ---- Wire Login Screen events ----
+      const showLoginErr = (msg) => {
+        const box = document.getElementById('loginErrorBox');
+        box.textContent = msg;
+        box.classList.remove('hidden');
+      };
+
+      document.getElementById('btnLoginGear').addEventListener('click', openFirebaseConfigDialog);
+      document.getElementById('btnLoginConfigNow').addEventListener('click', openFirebaseConfigDialog);
+
+      document.getElementById('btnTogglePass').addEventListener('click', () => {
+        const p = document.getElementById('loginPass');
+        p.type = p.type === 'password' ? 'text' : 'password';
       });
+
+      document.getElementById('btnToggleRegister').addEventListener('click', () => {
+        isRegisterMode = !isRegisterMode;
+        document.getElementById('loginCardTitle').textContent = isRegisterMode ? 'Crear cuenta nueva' : 'Iniciar sesión';
+        document.getElementById('btnLoginSubmit').textContent = isRegisterMode ? 'Crear cuenta y entrar' : 'Entrar';
+        document.getElementById('btnToggleRegister').textContent = isRegisterMode ? 'Ya tengo cuenta' : 'Crear cuenta nueva';
+        document.getElementById('loginNameGroup').classList.toggle('hidden', !isRegisterMode);
+        document.getElementById('btnForgotPass').classList.toggle('hidden', isRegisterMode);
+        document.getElementById('loginErrorBox').classList.add('hidden');
+      });
+
+      document.getElementById('btnForgotPass').addEventListener('click', async () => {
+        const email = document.getElementById('loginEmail').value.trim();
+        if (!hasCloudConfig()) { showLoginErr('Configura primero la Web API Key de Firebase.'); return; }
+        if (!email) { showLoginErr('Escribe primero tu correo electrónico.'); return; }
+        try {
+          const res = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode?key=' + encodeURIComponent(settings.firebaseApiKey.trim()), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ requestType: 'PASSWORD_RESET', email })
+          });
+          const json = await res.json();
+          if (!res.ok) showLoginErr(parseFirebaseError(json.error && json.error.message));
+          else showToast('Correo de recuperación enviado a ' + email);
+        } catch (_) {
+          showLoginErr('Error de conexión al enviar correo.');
+        }
+      });
+
+      document.getElementById('btnLoginSubmit').addEventListener('click', async () => {
+        const email = document.getElementById('loginEmail').value.trim();
+        const password = document.getElementById('loginPass').value;
+        const displayName = document.getElementById('loginName').value.trim();
+        if (!hasCloudConfig()) { showLoginErr('Configura primero la URL y la Web API Key de Firebase (arriba derecha).'); return; }
+        if (!email || !password) { showLoginErr('Introduce tu correo y contraseña.'); return; }
+        if (isRegisterMode && password.length < 6) { showLoginErr('La contraseña debe tener al menos 6 caracteres.'); return; }
+        document.getElementById('loginErrorBox').classList.add('hidden');
+        const btn = document.getElementById('btnLoginSubmit');
+        btn.disabled = true;
+        try {
+          const endpoint = isRegisterMode ? 'signUp' : 'signInWithPassword';
+          const res = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:' + endpoint + '?key=' + encodeURIComponent(settings.firebaseApiKey.trim()), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, password, returnSecureToken: true })
+          });
+          const json = await res.json();
+          if (!res.ok) {
+            showLoginErr(parseFirebaseError(json.error && json.error.message));
+            return;
+          }
+          if (isRegisterMode && displayName) {
+            fetch('https://identitytoolkit.googleapis.com/v1/accounts:update?key=' + encodeURIComponent(settings.firebaseApiKey.trim()), {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ idToken: json.idToken, displayName, returnSecureToken: false })
+            }).catch(() => {});
+          }
+          saveAuthSession({
+            uid: json.localId,
+            email: (json.email || email).toLowerCase(),
+            displayName: displayName || json.displayName || '',
+            idToken: json.idToken,
+            refreshToken: json.refreshToken,
+            expiresAt: Date.now() + (parseInt(json.expiresIn || '3600', 10) * 1000)
+          });
+          settings.localMode = false;
+          saveSettings();
+          showToast('Sesión iniciada: ' + authSession.email);
+          showMainScreen();
+          refreshPermissionsAndSync(false);
+        } catch (err) {
+          showLoginErr('Error de conexión: ' + err.message);
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      document.getElementById('btnContinueLocal').addEventListener('click', () => {
+        settings.localMode = true;
+        saveSettings();
+        showMainScreen();
+        showToast('Modo local offline activo.');
+      });
+
+      // ---- Wire Main Screen events ----
+      document.getElementById('btnBandSelector').addEventListener('click', (e) => openBandDropdown(e.currentTarget));
+      document.getElementById('btnAdminShield').addEventListener('click', openAdminDialog);
+      document.getElementById('btnTopLogin').addEventListener('click', showLoginScreen);
+      document.getElementById('btnMainMenu').addEventListener('click', (e) => openMainMenu(e.currentTarget));
+      document.getElementById('btnHelp').addEventListener('click', openHelpModal);
+      document.getElementById('btnBrandHelp').addEventListener('click', openHelpModal);
 
       document.getElementById('setlistSelect').addEventListener('change', (e) => {
         pushUndo();
@@ -1814,15 +2960,55 @@
       document.getElementById('btnUndo').addEventListener('click', undoLast);
       document.getElementById('btnSaveCloud').addEventListener('click', () => {
         saveLocal();
+        enqueueOp(appState.activeBand);
         flushPendingOps(true);
       });
-      document.getElementById('btnCloudStatus').addEventListener('click', () => flushPendingOps(true));
+      document.getElementById('btnCloudStatus').addEventListener('click', () => {
+        if (!authSession) showLoginScreen();
+        else if (pendingOps.includes(appState.activeBand)) flushPendingOps(true);
+        else refreshPermissionsAndSync(true);
+      });
       document.getElementById('btnAddTrack').addEventListener('click', () => openTrackEditor(null));
       document.getElementById('btnManageSetlists').addEventListener('click', openManageSetlistsModal);
-      document.getElementById('btnMainMenu').addEventListener('click', (e) => openMainMenu(e.currentTarget));
-      document.getElementById('btnHelp').addEventListener('click', openHelpModal);
-      document.getElementById('btnBrandHelp').addEventListener('click', openHelpModal);
 
+      // Access Request Card events
+      document.getElementById('btnSubmitAccessReq').addEventListener('click', async () => {
+        if (!authSession || !navigator.onLine) { showToast('Necesitas conexión para solicitar acceso.'); return; }
+        const bKey = appState.activeBand;
+        const name = document.getElementById('reqNameInput').value.trim() || authSession.displayName || authSession.email;
+        const note = document.getElementById('reqNoteInput').value.trim();
+        const reqObj = {
+          uid: authSession.uid,
+          email: authSession.email,
+          emailKey: encodeEmailKey(authSession.email),
+          name,
+          bandKey: bKey,
+          note,
+          timestamp: Date.now()
+        };
+        try {
+          await rtdbFetch('PUT', '/access_requests/' + bKey + '/' + authSession.uid + '.json', reqObj);
+          requestedBands.add(bKey);
+          render();
+          // Trigger webhook if configured
+          const remoteHook = await rtdbFetch('GET', '/config/notifyWebhookUrl.json').catch(() => '');
+          const hookUrl = (typeof remoteHook === 'string' && remoteHook.startsWith('http')) ? remoteHook : settings.notifyWebhookUrl;
+          if (hookUrl && hookUrl.startsWith('http')) {
+            fetch(hookUrl, {
+              method: 'POST',
+              mode: 'no-cors',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(Object.assign({}, reqObj, { bandName: BAND_META[bKey].name }))
+            }).catch(() => {});
+          }
+          showToast('Solicitud enviada al administrador.');
+        } catch (err) {
+          showToast('Error al enviar solicitud: ' + err.message);
+        }
+      });
+      document.getElementById('btnRefreshPerms').addEventListener('click', () => refreshPermissionsAndSync(true));
+
+      // File Imports
       document.getElementById('inputTxtFiles').addEventListener('change', async (e) => {
         const files = Array.from(e.target.files || []);
         e.target.value = '';
@@ -1856,10 +3042,7 @@
         try {
           const raw = await file.text();
           const parsed = normalizeState(JSON.parse(raw));
-          if (!parsed) {
-            showToast('El archivo JSON no tiene un formato válido.');
-            return;
-          }
+          if (!parsed) { showToast('El archivo JSON no tiene un formato válido.'); return; }
           if (confirm('¿Sobrescribir tus repertorios actuales con los datos de ' + file.name + '?')) {
             pushUndo();
             appState = parsed;
@@ -1872,6 +3055,7 @@
         }
       });
 
+      // Install prompt
       const installBtn = document.getElementById('btnInstall');
       const isStandalone = window.matchMedia && window.matchMedia('(display-mode: standalone)').matches;
       window.addEventListener('beforeinstallprompt', (e) => {
@@ -1888,15 +3072,38 @@
       });
       window.addEventListener('appinstalled', () => installBtn.classList.add('hidden'));
 
+      // 4. Network & live sync (non-blocking)
       window.addEventListener('online', () => {
         updateCloudStatusUI();
-        flushPendingOps(false);
+        if (authSession) {
+          if (pendingOps.length > 0) flushPendingOps(false);
+          else refreshPermissionsAndSync(false);
+        }
       });
-      window.addEventListener('offline', updateCloudStatusUI);
+      window.addEventListener('offline', () => {
+        updateCloudStatusUI();
+        showToast('Modo sin conexión: cambios guardados en el dispositivo.');
+      });
       document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible') flushPendingOps(false);
+        if (document.visibilityState === 'visible' && authSession && navigator.onLine) {
+          if (pendingOps.length > 0) flushPendingOps(false);
+          else refreshPermissionsAndSync(false);
+        }
       });
 
+      // Periodic live sync every 25s when online & visible & authenticated
+      livePollTimer = setInterval(() => {
+        if (document.visibilityState === 'visible' && navigator.onLine && authSession && hasCloudConfig() && !isSyncingNow && !dragState) {
+          if (pendingOps.length > 0) flushPendingOps(false);
+          else refreshPermissionsAndSync(false);
+        }
+      }, 25000);
+
+      if (authSession && navigator.onLine) {
+        refreshPermissionsAndSync(false);
+      }
+
+      // 5. Storage persistence & SW registration
       if (navigator.storage && navigator.storage.persist) {
         navigator.storage.persist().catch(() => {});
       }

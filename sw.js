@@ -1,5 +1,5 @@
 // SetlistManager Service Worker - Offline-First
-const APP_VERSION = '2.2.0';
+const APP_VERSION = '2.4.0';
 const CACHE_NAME = 'setlistmanager-v' + APP_VERSION;
 
 const ESSENTIAL_ASSETS = [
@@ -10,7 +10,11 @@ const ESSENTIAL_ASSETS = [
 const OPTIONAL_ASSETS = [
   './icon-192.png',
   './icon-512.png',
-  './icon-maskable-512.png'
+  './icon-maskable-512.png',
+  './ic_app_icon.png',
+  './logo_april_crew.png',
+  './logo_local_13.png',
+  './logo_underground_escape.png'
 ];
 
 self.addEventListener('install', (event) => {
