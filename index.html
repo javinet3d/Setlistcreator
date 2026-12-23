@@ -128,6 +128,41 @@
       align-items: center;
     }
     .pass-wrap input { padding-right: 40px; }
+    .google-btn {
+      width: 100%;
+      height: 44px;
+      background: #ffffff;
+      color: #020617;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 13.5px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+    .google-btn:disabled { opacity: 0.5; cursor: default; }
+    .google-btn:active { background: #f1f5f9; }
+    .login-divider {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--slate-500);
+      font-size: 11px;
+    }
+    .login-divider::before, .login-divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--slate-800);
+    }
+    .gis-btn-wrap {
+      display: flex;
+      justify-content: center;
+      min-height: 0;
+    }
     .pass-toggle {
       position: absolute;
       right: 6px;
@@ -826,6 +861,22 @@
       <div class="login-card">
         <div id="loginCardTitle" style="font-size:17px; font-weight:700;">Iniciar sesión</div>
 
+        <button id="btnGoogleLogin" class="google-btn" type="button">
+          <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+            <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+            <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+            <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+            <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+          </svg>
+          <span>Continuar con Google (Gmail)</span>
+        </button>
+        <div id="gisButtonContainer" class="gis-btn-wrap hidden"></div>
+        <div id="googleHintNote" style="font-size:10.5px; color:var(--slate-500); line-height:1.35;" class="hidden">
+          Para activar Google en 1 toque, añade el <strong>Google Web Client ID</strong> en ⚙ Firebase.
+        </div>
+
+        <div class="login-divider">o con cualquier correo</div>
+
         <div id="loginNameGroup" class="field-group hidden">
           <label class="field-label">Tu nombre / instrumento</label>
           <input id="loginName" class="field-input" type="text" placeholder="Ej: Javi (Bajo)" />
@@ -969,7 +1020,7 @@
   <script>
     'use strict';
 
-    const APP_VERSION = '2.4.0';
+    const APP_VERSION = '2.5.0';
     const APP_DATE = '23/12/2026';
     const LOCAL_STORAGE_KEY = 'setlistmanager_pwa_state_v1';
     const SETTINGS_KEY = 'setlistmanager_pwa_settings_v1';
@@ -1059,7 +1110,7 @@
     // ---- App State ----
     let appState = null;
     // Zero secrets hardcoded for safe GitHub hosting; configured once per browser in localStorage
-    let settings = { fontScale: 1.0, autoSave: true, firebaseUrl: '', firebaseApiKey: '', notifyWebhookUrl: '', localMode: false };
+    let settings = { fontScale: 1.0, autoSave: true, firebaseUrl: '', firebaseApiKey: '', googleClientId: '', notifyWebhookUrl: '', localMode: false };
     let authSession = null; // { uid, email, displayName, idToken, refreshToken, expiresAt }
     let isAdmin = false;
     let allowedBands = new Set();
@@ -1521,7 +1572,9 @@
       document.getElementById('loginView').classList.remove('hidden');
       document.getElementById('mainView').classList.add('hidden');
       document.getElementById('loginNoConfigWarn').classList.toggle('hidden', hasCloudConfig());
+      document.getElementById('googleHintNote').classList.toggle('hidden', !!(settings.googleClientId && settings.googleClientId.trim()));
       document.getElementById('loginErrorBox').classList.add('hidden');
+      document.getElementById('gisButtonContainer').classList.add('hidden');
     }
 
     function showMainScreen() {
@@ -2119,6 +2172,10 @@
             <label class="field-label">Firebase Web API Key</label>
             <input id="fcKey" class="field-input" type="password" placeholder="AIzaSy..." />
           </div>
+          <div class="field-group">
+            <label class="field-label">Google Web Client ID (opcional, para login con Google)</label>
+            <input id="fcGoogleId" class="field-input" type="text" placeholder="123456-xxx.apps.googleusercontent.com" />
+          </div>
         </div>
         <div class="modal-footer">
           <button id="fcCancel" class="icon-btn">Cancelar</button>
@@ -2130,8 +2187,10 @@
 
       const urlEl = box.querySelector('#fcUrl');
       const keyEl = box.querySelector('#fcKey');
+      const gIdEl = box.querySelector('#fcGoogleId');
       urlEl.value = settings.firebaseUrl || '';
       keyEl.value = settings.firebaseApiKey || '';
+      gIdEl.value = settings.googleClientId || '';
 
       box.querySelector('#fcSave').addEventListener('click', () => {
         const cleanUrl = urlEl.value.trim().replace(/\/+$/, '');
@@ -2141,9 +2200,11 @@
         }
         settings.firebaseUrl = cleanUrl;
         settings.firebaseApiKey = keyEl.value.trim();
+        settings.googleClientId = gIdEl.value.trim();
         saveSettings();
         clearOverlay();
         document.getElementById('loginNoConfigWarn').classList.toggle('hidden', hasCloudConfig());
+        document.getElementById('googleHintNote').classList.toggle('hidden', !!(settings.googleClientId && settings.googleClientId.trim()));
         showToast('Parámetros de Firebase guardados.');
         if (authSession) refreshPermissionsAndSync(true);
       });
@@ -2833,6 +2894,124 @@
         box.textContent = msg;
         box.classList.remove('hidden');
       };
+
+      let gisLoadPromise = null;
+      function loadGoogleGsiScript() {
+        if (window.google && window.google.accounts && window.google.accounts.id) {
+          return Promise.resolve();
+        }
+        if (gisLoadPromise) return gisLoadPromise;
+        gisLoadPromise = new Promise((resolve, reject) => {
+          const s = document.createElement('script');
+          s.src = 'https://accounts.google.com/gsi/client';
+          s.async = true;
+          s.defer = true;
+          s.onload = () => resolve();
+          s.onerror = () => { gisLoadPromise = null; reject(new Error('No se pudo cargar Google Sign-In. Revisa tu conexión.')); };
+          document.head.appendChild(s);
+        });
+        return gisLoadPromise;
+      }
+
+      async function signInWithGoogleIdToken(googleIdToken) {
+        if (!hasCloudConfig()) {
+          showLoginErr('Configura primero la URL y la Web API Key de Firebase.');
+          return;
+        }
+        const btn = document.getElementById('btnGoogleLogin');
+        btn.disabled = true;
+        try {
+          const postBody = 'id_token=' + encodeURIComponent(googleIdToken) + '&providerId=google.com';
+          const res = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithIdp?key=' + encodeURIComponent(settings.firebaseApiKey.trim()), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              postBody,
+              requestUri: window.location.origin || 'http://localhost',
+              returnIdpCredential: true,
+              returnSecureToken: true
+            })
+          });
+          const json = await res.json();
+          if (!res.ok) {
+            showLoginErr(parseFirebaseError(json.error && json.error.message));
+            return;
+          }
+          saveAuthSession({
+            uid: json.localId,
+            email: (json.email || '').toLowerCase(),
+            displayName: json.displayName || json.fullName || '',
+            idToken: json.idToken,
+            refreshToken: json.refreshToken,
+            expiresAt: Date.now() + (parseInt(json.expiresIn || '3600', 10) * 1000),
+            provider: 'google.com'
+          });
+          settings.localMode = false;
+          saveSettings();
+          showToast('Conectado con Google: ' + authSession.email);
+          showMainScreen();
+          refreshPermissionsAndSync(false);
+        } catch (err) {
+          showLoginErr('Error conectando con Google: ' + err.message);
+        } finally {
+          btn.disabled = false;
+        }
+      }
+
+      document.getElementById('btnGoogleLogin').addEventListener('click', async () => {
+        document.getElementById('loginErrorBox').classList.add('hidden');
+        if (!navigator.onLine) {
+          showLoginErr('Necesitas conexión a Internet para entrar con Google.');
+          return;
+        }
+        if (!hasCloudConfig()) {
+          showLoginErr('Configura primero la URL y la Web API Key de Firebase (⚙ Firebase).');
+          openFirebaseConfigDialog();
+          return;
+        }
+        const clientId = (settings.googleClientId || '').trim();
+        if (!clientId) {
+          showLoginErr('Falta el Google Web Client ID. Añádelo en ⚙ Firebase o usa correo y contraseña.');
+          openFirebaseConfigDialog();
+          return;
+        }
+        const btn = document.getElementById('btnGoogleLogin');
+        btn.disabled = true;
+        try {
+          await loadGoogleGsiScript();
+          window.google.accounts.id.initialize({
+            client_id: clientId,
+            callback: (resp) => {
+              if (resp && resp.credential) {
+                signInWithGoogleIdToken(resp.credential);
+              } else {
+                showLoginErr('No se recibió credencial de Google.');
+              }
+            },
+            auto_select: false,
+            cancel_on_tap_outside: true
+          });
+          const gisWrap = document.getElementById('gisButtonContainer');
+          gisWrap.innerHTML = '';
+          gisWrap.classList.remove('hidden');
+          window.google.accounts.id.renderButton(gisWrap, {
+            theme: 'outline',
+            size: 'large',
+            shape: 'pill',
+            text: 'continue_with',
+            width: 300
+          });
+          window.google.accounts.id.prompt((notification) => {
+            if (notification.isNotDisplayed() || notification.isSkippedMoment()) {
+              showToast('Pulsa el botón oficial de Google que ha aparecido debajo.');
+            }
+          });
+        } catch (err) {
+          showLoginErr(err.message || 'Error al inicializar Google Sign-In.');
+        } finally {
+          btn.disabled = false;
+        }
+      });
 
       document.getElementById('btnLoginGear').addEventListener('click', openFirebaseConfigDialog);
       document.getElementById('btnLoginConfigNow').addEventListener('click', openFirebaseConfigDialog);
