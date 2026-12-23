@@ -1,32 +1,23 @@
-const CACHE_NAME = 'setlistmanager-v2.1.1';
-const REQUIRED_ASSETS = [
+// SetlistManager Service Worker - Offline-First
+const APP_VERSION = '2.2.0';
+const CACHE_NAME = 'setlistmanager-v' + APP_VERSION;
+
+const ESSENTIAL_ASSETS = [
   './index.html',
   './manifest.json'
 ];
+
 const OPTIONAL_ASSETS = [
   './icon-192.png',
   './icon-512.png',
-  './icon-maskable-512.png',
-  './logo_april_crew.png',
-  './logo_local_13.png',
-  './logo_underground_escape.png'
+  './icon-maskable-512.png'
 ];
-
-async function cleanRedirectedResponse(res) {
-  if (!res || !res.redirected) return res;
-  const blob = await res.blob();
-  return new Response(blob, {
-    status: res.status,
-    statusText: res.statusText,
-    headers: res.headers
-  });
-}
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
-    for (const url of REQUIRED_ASSETS) {
+    for (const url of ESSENTIAL_ASSETS) {
       await cache.add(new Request(url, { cache: 'reload' }));
     }
     const indexRes = await cache.match('./index.html');
@@ -41,8 +32,8 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
-    const newCache = await caches.open(CACHE_NAME);
-    const hasIndex = await newCache.match('./index.html');
+    const cache = await caches.open(CACHE_NAME);
+    const hasIndex = await cache.match('./index.html', { ignoreSearch: true });
     if (hasIndex) {
       const keys = await caches.keys();
       await Promise.all(
@@ -54,16 +45,32 @@ self.addEventListener('activate', (event) => {
 });
 
 function isExternalApi(url) {
-  const host = url.hostname;
-  if (host.includes('firebasedatabase.app')) return true;
-  if (host.includes('firebaseio.com')) return true;
-  if (host.includes('firebaseapp.com')) return true;
-  if (host.includes('identitytoolkit.googleapis.com')) return true;
-  if (host.includes('securetoken.googleapis.com')) return true;
-  if (host.includes('googleapis.com') && !host.includes('fonts.googleapis.com')) return true;
-  if (host.includes('script.google.com') || host.includes('script.googleusercontent.com')) return true;
-  if (host.includes('accounts.google.com')) return true;
+  const host = url.hostname.toLowerCase();
+  if (
+    host.includes('firebaseio.com') ||
+    host.includes('firebasedatabase.app') ||
+    host.includes('firebaseapp.com') ||
+    host.includes('identitytoolkit.googleapis.com') ||
+    host.includes('securetoken.googleapis.com') ||
+    host.includes('firestore.googleapis.com') ||
+    host.includes('script.google.com')
+  ) {
+    return true;
+  }
+  if (host.includes('googleapis.com') && !host.includes('fonts.googleapis.com')) {
+    return true;
+  }
   return false;
+}
+
+async function normalizeRedirected(res) {
+  if (!res || !res.redirected) return res;
+  const blob = await res.blob();
+  return new Response(blob, {
+    status: res.status,
+    statusText: res.statusText,
+    headers: res.headers
+  });
 }
 
 self.addEventListener('fetch', (event) => {
@@ -71,9 +78,10 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
 
   const url = new URL(req.url);
-  if (isExternalApi(url)) return;
+  if (isExternalApi(url)) {
+    return;
+  }
 
-  // Navegación: offline-first estricto
   if (req.mode === 'navigate') {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_NAME);
@@ -82,56 +90,62 @@ self.addEventListener('fetch', (event) => {
         (await cache.match('./', { ignoreSearch: true })) ||
         (await cache.match('index.html', { ignoreSearch: true }));
 
-      const refreshPromise = fetch(new Request('./index.html', { cache: 'no-cache' }))
-        .then(async (netRes) => {
-          if (netRes && netRes.status === 200 && !netRes.redirected && url.origin === self.location.origin) {
-            await cache.put('./index.html', netRes.clone());
-            await cache.put('./', netRes.clone());
+      event.waitUntil((async () => {
+        try {
+          const fresh = await fetch(new Request('./index.html', { cache: 'no-store' }));
+          if (fresh && fresh.status === 200 && !fresh.redirected) {
+            await cache.put('./index.html', fresh.clone());
+            await cache.put('./', fresh.clone());
           }
-          return netRes;
-        })
-        .catch(() => null);
+        } catch (_) {}
+      })());
 
-      if (cached) {
-        event.waitUntil(refreshPromise);
-        return cleanRedirectedResponse(cached);
-      }
+      if (cached) return await normalizeRedirected(cached);
 
-      const netRes = await refreshPromise;
-      if (netRes) {
-        return cleanRedirectedResponse(netRes);
+      try {
+        const net = await fetch(req);
+        if (net && net.status === 200 && !net.redirected) {
+          await cache.put('./index.html', net.clone());
+          await cache.put('./', net.clone());
+        }
+        return await normalizeRedirected(net);
+      } catch (_) {
+        return new Response('SetlistManager sin conexión. No hay copia local aún.', {
+          status: 503,
+          headers: { 'Content-Type': 'text/plain; charset=utf-8' }
+        });
       }
-      return new Response('Sin conexión y sin copia en caché.', {
-        status: 503,
-        headers: { 'Content-Type': 'text/plain; charset=utf-8' }
-      });
     })());
     return;
   }
 
-  // Recursos estáticos del mismo origen: cache-first + refresco en segundo plano
-  if (url.origin === self.location.origin) {
-    event.respondWith((async () => {
-      const cache = await caches.open(CACHE_NAME);
-      const cached = await cache.match(req, { ignoreSearch: true });
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    const cached = await cache.match(req, { ignoreSearch: true });
 
-      const refreshPromise = fetch(req)
-        .then(async (netRes) => {
-          if (netRes && netRes.status === 200 && !netRes.redirected) {
-            await cache.put(req, netRes.clone());
+    const refreshPromise = fetch(req)
+      .then(async (fresh) => {
+        if (fresh && fresh.status === 200 && !fresh.redirected) {
+          const isSameOrigin = url.origin === self.location.origin;
+          const isFontOrGstatic = url.hostname.includes('gstatic.com') || url.hostname.includes('fonts.');
+          if (isSameOrigin || isFontOrGstatic) {
+            await cache.put(req, fresh.clone());
           }
-          return netRes;
-        })
-        .catch(() => null);
+        }
+        return fresh;
+      })
+      .catch(() => null);
 
-      if (cached) {
-        event.waitUntil(refreshPromise);
-        return cached;
-      }
+    event.waitUntil(refreshPromise);
 
-      const netRes = await refreshPromise;
-      if (netRes) return netRes;
-      return new Response('', { status: 504 });
-    })());
-  }
+    if (cached) return cached;
+
+    const net = await refreshPromise;
+    if (net) return net;
+
+    return new Response('Recurso no disponible sin conexión.', {
+      status: 504,
+      headers: { 'Content-Type': 'text/plain; charset=utf-8' }
+    });
+  })());
 });

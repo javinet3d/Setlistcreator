@@ -1,11 +1,11 @@
 {
-  "name": "SetlistManager - April Crew / Local 13 / Underground Escape",
+  "name": "SetlistManager",
   "short_name": "SetlistManager",
-  "description": "Gestor de repertorios en directo con login por banda, autoguardado Firebase, comentarios desplegables y zoom táctil",
+  "description": "Gestor offline-first de repertorios y setlists para April Crew, Local 13 y Underground Escape.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait",
+  "orientation": "portrait-primary",
   "background_color": "#020617",
   "theme_color": "#0f172a",
   "icons": [
