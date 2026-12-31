@@ -875,6 +875,16 @@
       margin-top: 4px;
     }
 
+    .studio-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 8px 12px 4px; flex-shrink: 0; }
+    .studio-card { background: var(--slate-900); border: 1px solid var(--slate-800); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+    .studio-hud { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .studio-hud-box { background: var(--slate-900); border: 1px solid var(--slate-800); border-radius: 10px; padding: 10px; text-align: center; }
+    .studio-hud-val { font-family: ui-monospace, monospace; font-size: 24px; font-weight: 900; color: var(--slate-100); margin-top: 2px; }
+    .chord-strip { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+    .chord-chip { background: var(--slate-950); border: 1px solid rgba(16,185,129,0.45); color: var(--emerald-300); border-radius: 6px; padding: 3px 7px; font-family: ui-monospace, monospace; font-size: 11px; white-space: nowrap; }
+    .rec-timer { font-family: ui-monospace, monospace; font-size: 36px; font-weight: 900; text-align: center; color: var(--slate-100); }
+    .rec-active-btn { background: rgba(251,113,133,0.22) !important; border-color: var(--rose-400) !important; color: var(--rose-400) !important; }
+    .lyrics-box { background: rgba(2,6,23,0.75); border: 1px solid var(--slate-800); border-radius: 8px; padding: 10px; font-size: 12.5px; line-height: 1.5; color: var(--slate-300); white-space: pre-wrap; max-height: 220px; overflow-y: auto; }
     .hidden { display: none !important; }
     @media print {
       .topbar, .bulk-row, .track-right, .drag-handle, .band-watermark { display: none !important; }
@@ -980,10 +990,15 @@
 
         <!-- ROW 2: Cloud Status + Undo + Save + Add Track -->
         <div id="row2Actions" class="topbar-row" style="justify-content: space-between;">
-          <button id="btnCloudStatus" class="icon-btn cloud-synced" title="Estado de sincronización">
-            <span id="cloudIcon">☁</span>
-            <span id="cloudLabel">Local</span>
-          </button>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <button id="btnCloudStatus" class="icon-btn cloud-synced" title="Estado de sincronización">
+              <span id="cloudIcon">☁</span>
+              <span id="cloudLabel">Local</span>
+            </button>
+            <button id="btnAudioStudio" class="icon-btn" style="color:var(--cyan-400);" title="Grabadora 192k y Reproductor DSP">
+              <span>🎙</span><span id="recTopTimer" class="hidden">00:00</span>
+            </button>
+          </div>
           <div style="display:flex; gap:6px; align-items:center;">
             <button id="btnUndo" class="icon-btn" title="Deshacer último cambio" disabled>↶ Deshacer</button>
             <button id="btnSaveCloud" class="icon-btn primary" title="Guardar cambios">Guardar</button>
@@ -1057,6 +1072,7 @@
 
   <input id="inputTxtFiles" type="file" accept=".txt,text/plain" multiple class="hidden" />
   <input id="inputJsonFile" type="file" accept=".json,application/json" class="hidden" />
+  <input id="inputAudioFile" type="file" accept="audio/*" class="hidden" />
 
   <div id="overlayRoot"></div>
   <div id="toast" class="toast hidden"></div>
@@ -1064,7 +1080,7 @@
   <script>
     'use strict';
 
-    const APP_VERSION = '2.6.0';
+    const APP_VERSION = '2.7.0';
     const APP_DATE = '31/12/2026';
     const LOCAL_STORAGE_KEY = 'setlistmanager_pwa_state_v1';
     const SETTINGS_KEY = 'setlistmanager_pwa_settings_v1';
@@ -1824,7 +1840,7 @@
           playBtn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><polygon points="6,4 20,12 6,20"/></svg>';
           playBtn.addEventListener('click', (e) => {
             e.stopPropagation();
-            openExternalLink(track.link);
+            openAudioStudio(0, track);
           });
           right.appendChild(playBtn);
         }
@@ -2020,7 +2036,7 @@
         const b = document.createElement('button');
         b.className = 'dropdown-item emerald';
         b.textContent = 'Reproducir';
-        b.addEventListener('click', () => { clearOverlay(); openExternalLink(track.link); });
+        b.addEventListener('click', () => { clearOverlay(); openAudioStudio(0, track); });
         menu.appendChild(b);
       }
       const editBtn = document.createElement('button');
@@ -2791,6 +2807,10 @@
           <div style="font-size:11px; font-weight:700; color:var(--amber-300); margin-top:4px; letter-spacing:0.03em;">HISTORIAL DE VERSIONES</div>
           <div class="changelog-box">
             <div class="changelog-item">
+              <div class="changelog-ver">v2.7.0 (31/12/2026) — Grabadora 192k y Reproductor DSP</div>
+              Grabadora de audio a 192 kbps con guardado offline en IndexedDB, Wake Lock, Pausa/Reanudar/Parar y reproductor integrado con lector ID3 (letras), BPM, acorde dominante en tiempo real y entonación (pitch-shift) sin cambiar la velocidad.
+            </div>
+            <div class="changelog-item">
               <div class="changelog-ver">v2.6.0 (31/12/2026) — Info, Duplicado rápido y Aleatorio</div>
               Logo de Javinet3D e historial completo de versiones en Info y Créditos, acceso directo para duplicar repertorios y botón 🔀 Aleatorio para mezclar canciones con soporte para Deshacer.
             </div>
@@ -2971,6 +2991,735 @@
         }
       }, { passive: true });
       appEl.addEventListener('touchend', () => { startDist = 0; }, { passive: true });
+    }
+
+
+    // =========================================================================
+    // AUDIO STUDIO: RECORDER (192kbps + IndexedDB) & DSP PLAYER (ID3 + Chords + BPM + Pitch Shift)
+    // =========================================================================
+    const AUDIO_DB_NAME = 'SetlistAudioDB_v1';
+    const AUDIO_STORE = 'recordings';
+
+    function openAudioDb() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(AUDIO_DB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(AUDIO_STORE)) {
+            db.createObjectStore(AUDIO_STORE, { keyPath: 'id' });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function saveRecordingToDb(rec) {
+      const db = await openAudioDb();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(AUDIO_STORE, 'readwrite');
+        tx.objectStore(AUDIO_STORE).put(rec);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function listRecordingsFromDb() {
+      try {
+        const db = await openAudioDb();
+        return await new Promise((resolve, reject) => {
+          const tx = db.transaction(AUDIO_STORE, 'readonly');
+          const req = tx.objectStore(AUDIO_STORE).getAll();
+          req.onsuccess = () => resolve((req.result || []).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)));
+          req.onerror = () => reject(req.error);
+        });
+      } catch (_) {
+        return [];
+      }
+    }
+
+    async function deleteRecordingFromDb(id) {
+      const db = await openAudioDb();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(AUDIO_STORE, 'readwrite');
+        tx.objectStore(AUDIO_STORE).delete(id);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    // ---- Recorder Global State (persists even if modal is closed!) ----
+    const recState = {
+      isRecording: false,
+      isPaused: false,
+      elapsedSec: 0,
+      mediaRecorder: null,
+      stream: null,
+      chunks: [],
+      timer: null,
+      wakeLock: null,
+      fileName: '',
+      mimeType: 'audio/webm',
+      onUiChange: null
+    };
+
+    function updateRecTopIndicator() {
+      const btn = document.getElementById('btnAudioStudio');
+      const timerEl = document.getElementById('recTopTimer');
+      if (!btn || !timerEl) return;
+      if (recState.isRecording) {
+        btn.classList.add('rec-active-btn');
+        timerEl.textContent = formatMMSS(recState.elapsedSec);
+        timerEl.classList.remove('hidden');
+      } else {
+        btn.classList.remove('rec-active-btn');
+        timerEl.classList.add('hidden');
+      }
+      if (typeof recState.onUiChange === 'function') recState.onUiChange();
+    }
+
+    async function startPwaRecording(label) {
+      if (recState.isRecording) return;
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showToast('Tu navegador no soporta grabación de micrófono.');
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+        const candidates = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus'];
+        let chosen = '';
+        if (window.MediaRecorder && MediaRecorder.isTypeSupported) {
+          chosen = candidates.find((m) => MediaRecorder.isTypeSupported(m)) || '';
+        }
+        const opts = { audioBitsPerSecond: 192000 };
+        if (chosen) opts.mimeType = chosen;
+
+        const mr = new MediaRecorder(stream, opts);
+        recState.stream = stream;
+        recState.mediaRecorder = mr;
+        recState.chunks = [];
+        recState.elapsedSec = 0;
+        recState.isRecording = true;
+        recState.isPaused = false;
+        recState.mimeType = mr.mimeType || chosen || 'audio/webm';
+        const ext = recState.mimeType.includes('mp4') ? 'm4a' : (recState.mimeType.includes('ogg') ? 'ogg' : 'webm');
+        const safe = String(label || 'Ensayo').replace(/[^a-zA-Z0-9_\- ]/g, '').trim().replace(/\s+/g, '_').slice(0, 26) || 'Ensayo';
+        const now = new Date();
+        const stamp = now.getFullYear() + String(now.getMonth() + 1).padStart(2, '0') + String(now.getDate()).padStart(2, '0') + '_' + String(now.getHours()).padStart(2, '0') + String(now.getMinutes()).padStart(2, '0');
+        recState.fileName = safe + '_' + stamp + '_192k.' + ext;
+
+        mr.ondataavailable = (ev) => {
+          if (ev.data && ev.data.size > 0) recState.chunks.push(ev.data);
+        };
+        mr.onstop = async () => {
+          const blob = new Blob(recState.chunks, { type: recState.mimeType });
+          const id = 'rec_' + Date.now();
+          if (blob.size > 0) {
+            await saveRecordingToDb({
+              id,
+              name: recState.fileName,
+              mimeType: recState.mimeType,
+              durationSec: recState.elapsedSec,
+              size: blob.size,
+              createdAt: Date.now(),
+              blob
+            }).catch(() => {});
+            showToast('Grabación guardada: ' + recState.fileName);
+          }
+          if (recState.stream) recState.stream.getTracks().forEach((t) => t.stop());
+          if (recState.wakeLock) { try { await recState.wakeLock.release(); } catch (_) {} }
+          clearInterval(recState.timer);
+          recState.isRecording = false;
+          recState.isPaused = false;
+          recState.elapsedSec = 0;
+          recState.mediaRecorder = null;
+          recState.stream = null;
+          recState.wakeLock = null;
+          updateRecTopIndicator();
+        };
+
+        mr.start(1000);
+        if (navigator.wakeLock && navigator.wakeLock.request) {
+          navigator.wakeLock.request('screen').then((wl) => { recState.wakeLock = wl; }).catch(() => {});
+        }
+        recState.timer = setInterval(() => {
+          if (recState.isRecording && !recState.isPaused) {
+            recState.elapsedSec++;
+            updateRecTopIndicator();
+          }
+        }, 1000);
+        updateRecTopIndicator();
+        showToast('Grabando a 192 kbps...');
+      } catch (err) {
+        showToast('No se pudo iniciar la grabación: ' + (err.message || err));
+      }
+    }
+
+    function pauseOrResumePwaRecording() {
+      if (!recState.isRecording || !recState.mediaRecorder) return;
+      try {
+        if (recState.isPaused) {
+          recState.mediaRecorder.resume();
+          recState.isPaused = false;
+        } else {
+          recState.mediaRecorder.pause();
+          recState.isPaused = true;
+        }
+        updateRecTopIndicator();
+      } catch (_) {}
+    }
+
+    function stopPwaRecording() {
+      if (!recState.isRecording || !recState.mediaRecorder) return;
+      try { recState.mediaRecorder.stop(); } catch (_) {}
+    }
+
+    // ---- Pure JS ID3v2 Parser (USLT / SYLT / TBPM / TKEY / TIT2 / TPE1) ----
+    function parseId3FromArrayBuffer(buf) {
+      const empty = { title: '', artist: '', bpm: '', key: '', lyrics: '' };
+      try {
+        const bytes = new Uint8Array(buf);
+        if (bytes.length < 10) return empty;
+        if (bytes[0] !== 0x49 || bytes[1] !== 0x44 || bytes[2] !== 0x33) return empty; // 'ID3'
+        const ver = bytes[3];
+        const flags = bytes[5];
+        const syncSafe = (o) => ((bytes[o] & 0x7f) << 21) | ((bytes[o + 1] & 0x7f) << 14) | ((bytes[o + 2] & 0x7f) << 7) | (bytes[o + 3] & 0x7f);
+        const bigEnd = (o) => ((bytes[o] << 24) >>> 0) + (bytes[o + 1] << 16) + (bytes[o + 2] << 8) + bytes[o + 3];
+        const tagEnd = Math.min(bytes.length, 10 + syncSafe(6));
+        let pos = 10;
+        if ((flags & 0x40) && pos + 4 <= tagEnd) {
+          pos += (ver >= 4 ? syncSafe(pos) : bigEnd(pos));
+        }
+
+        const decodeStr = (slice, enc) => {
+          try {
+            if (enc === 1) return new TextDecoder('utf-16').decode(slice).replace(/\0/g, '').trim();
+            if (enc === 2) return new TextDecoder('utf-16be').decode(slice).replace(/\0/g, '').trim();
+            if (enc === 3) return new TextDecoder('utf-8').decode(slice).replace(/\0/g, '').trim();
+            return new TextDecoder('iso-8859-1').decode(slice).replace(/\0/g, '').trim();
+          } catch (_) {
+            return '';
+          }
+        };
+
+        const out = { title: '', artist: '', bpm: '', key: '', lyrics: '' };
+        while (pos + 10 <= tagEnd) {
+          const id = String.fromCharCode(bytes[pos], bytes[pos + 1], bytes[pos + 2], bytes[pos + 3]);
+          if (!/^[A-Z0-9]{4}$/.test(id)) break;
+          const size = ver >= 4 ? syncSafe(pos + 4) : bigEnd(pos + 4);
+          pos += 10;
+          if (size <= 0 || pos + size > tagEnd) break;
+          const frame = bytes.subarray(pos, pos + size);
+          pos += size;
+          const enc = frame[0];
+          if (id === 'TIT2') out.title = decodeStr(frame.subarray(1), enc);
+          else if (id === 'TPE1') out.artist = decodeStr(frame.subarray(1), enc);
+          else if (id === 'TBPM') out.bpm = decodeStr(frame.subarray(1), enc);
+          else if (id === 'TKEY') out.key = decodeStr(frame.subarray(1), enc);
+          else if (id === 'USLT' && frame.length > 4) {
+            let idx = 4;
+            const twoNull = (enc === 1 || enc === 2);
+            while (idx < frame.length) {
+              if (twoNull && idx + 1 < frame.length && frame[idx] === 0 && frame[idx + 1] === 0) { idx += 2; break; }
+              if (!twoNull && frame[idx] === 0) { idx += 1; break; }
+              idx += twoNull ? 2 : 1;
+            }
+            const lyr = decodeStr(frame.subarray(idx), enc);
+            if (lyr) out.lyrics = lyr;
+          }
+        }
+        return out;
+      } catch (_) {
+        return empty;
+      }
+    }
+
+    // ---- Chromagram Chord Templates (24 Major/Minor) ----
+    const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+    const CHORD_TEMPLATES = [];
+    for (let r = 0; r < 12; r++) {
+      const maj = new Float32Array(12); maj[r] = 1; maj[(r + 4) % 12] = 0.85; maj[(r + 7) % 12] = 0.9;
+      CHORD_TEMPLATES.push({ name: NOTE_NAMES[r], vec: maj });
+      const min = new Float32Array(12); min[r] = 1; min[(r + 3) % 12] = 0.85; min[(r + 7) % 12] = 0.9;
+      CHORD_TEMPLATES.push({ name: NOTE_NAMES[r] + 'm', vec: min });
+    }
+
+    // ---- Integrated Audio Studio Modal ----
+    function openAudioStudio(initialTab, initialTrack) {
+      clearOverlay();
+      let activeTab = initialTab || 0;
+      const track = initialTrack || null;
+
+      // Web Audio DSP state
+      let audioEl = new Audio();
+      audioEl.crossOrigin = 'anonymous';
+      let objectUrl = null;
+      let audioCtx = null;
+      let sourceNode = null;
+      let analyser = null;
+      let pitchNode = null;
+      let rafId = null;
+      let pitchSemitones = 0;
+      let id3Meta = { title: '', artist: '', bpm: '', key: '', lyrics: '' };
+      let smoothChroma = new Float32Array(12);
+      let prevLowEnergy = 0;
+      let onsetTimes = [];
+      let lastOnsetMs = 0;
+      let lastTimelineSec = -10;
+      let lastTimelineChord = '';
+      let chordTimeline = [];
+      let detectedBpm = null;
+
+      // Granular dual-head Hann-windowed delay-line pitch shifter (preserves playback speed 1.0x)
+      const BUF_LEN = 8192;
+      const grainLen = 2048;
+      let delayL = new Float32Array(BUF_LEN);
+      let delayR = new Float32Array(BUF_LEN);
+      let writeIdx = 0;
+      let phaseA = 0;
+      let phaseB = 0.5;
+
+      function ensureAudioGraph() {
+        if (audioCtx) {
+          if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+          return;
+        }
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new Ctx();
+        sourceNode = audioCtx.createMediaElementSource(audioEl);
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 4096;
+        analyser.smoothingTimeConstant = 0.7;
+
+        pitchNode = audioCtx.createScriptProcessor(2048, 2, 2);
+        pitchNode.onaudioprocess = (ev) => {
+          const inL = ev.inputBuffer.getChannelData(0);
+          const inR = ev.inputBuffer.numberOfChannels > 1 ? ev.inputBuffer.getChannelData(1) : inL;
+          const outL = ev.outputBuffer.getChannelData(0);
+          const outR = ev.outputBuffer.getChannelData(1);
+
+          if (pitchSemitones === 0) {
+            outL.set(inL);
+            outR.set(inR);
+            return;
+          }
+          const ratio = Math.pow(2, pitchSemitones / 12);
+          const phaseInc = (1 - ratio) / grainLen;
+          for (let i = 0; i < inL.length; i++) {
+            delayL[writeIdx] = inL[i];
+            delayR[writeIdx] = inR[i];
+
+            phaseA = (phaseA + phaseInc) % 1;
+            if (phaseA < 0) phaseA += 1;
+            phaseB = (phaseA + 0.5) % 1;
+
+            const dA = phaseA * grainLen;
+            const dB = phaseB * grainLen;
+            const rA = (writeIdx - dA + BUF_LEN) % BUF_LEN;
+            const rB = (writeIdx - dB + BUF_LEN) % BUF_LEN;
+            const iA = Math.floor(rA), fA = rA - iA, nA = (iA + 1) % BUF_LEN;
+            const iB = Math.floor(rB), fB = rB - iB, nB = (iB + 1) % BUF_LEN;
+
+            const wA = Math.sin(Math.PI * phaseA);
+            const wB = Math.sin(Math.PI * phaseB);
+            const gA = wA * wA;
+            const gB = wB * wB;
+
+            const sLA = delayL[iA] * (1 - fA) + delayL[nA] * fA;
+            const sLB = delayL[iB] * (1 - fB) + delayL[nB] * fB;
+            const sRA = delayR[iA] * (1 - fA) + delayR[nA] * fA;
+            const sRB = delayR[iB] * (1 - fB) + delayR[nB] * fB;
+
+            outL[i] = sLA * gA + sLB * gB;
+            outR[i] = sRA * gA + sRB * gB;
+            writeIdx = (writeIdx + 1) % BUF_LEN;
+          }
+        };
+
+        sourceNode.connect(pitchNode);
+        pitchNode.connect(analyser);
+        analyser.connect(audioCtx.destination);
+      }
+
+      const root = document.getElementById('overlayRoot');
+      const wrap = document.createElement('div');
+      wrap.className = 'fullscreen-modal';
+      wrap.innerHTML = `
+        <div class="editor-header">
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span style="font-size:18px;">🎛</span>
+            <span style="font-weight:700; font-size:15px;">Estudio de Audio</span>
+          </div>
+          <button id="stClose" class="icon-btn ghost" style="color:var(--slate-200);">Cerrar</button>
+        </div>
+        <div class="studio-tabs">
+          <button id="stTabPlayer" class="tab-btn">Reproductor DSP</button>
+          <button id="stTabRec" class="tab-btn">Grabadora 192k</button>
+        </div>
+        <div id="stPlayerPane" class="editor-body">
+          <div class="studio-card">
+            <div id="stTrackTitle" style="font-weight:700; font-size:15px;"></div>
+            <div id="stTrackSub" style="font-size:11.5px; color:var(--slate-400);"></div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button id="stPickFile" class="icon-btn" style="flex:1; color:var(--cyan-400); border-color:rgba(34,211,238,0.45);">Cargar MP3 / Audio</button>
+              <button id="stOpenExt" class="icon-btn hidden" style="flex:1; color:var(--emerald-400); border-color:rgba(16,185,129,0.45);">Abrir link externo ↗</button>
+            </div>
+            <div id="stPlayerWarn" class="help-warn hidden"></div>
+            <input id="stSeek" type="range" min="0" max="100" value="0" style="width:100%; accent-color:var(--emerald-500);" />
+            <div style="display:flex; justify-content:space-between; font-family:ui-monospace,monospace; font-size:11px; color:var(--slate-400);">
+              <span id="stCurTime">00:00</span><span id="stDurTime">00:00</span>
+            </div>
+            <div style="display:flex; justify-content:center; align-items:center; gap:14px;">
+              <button id="stRew" class="icon-btn">-10s</button>
+              <button id="stPlayPause" class="icon-btn primary" style="width:50px; height:50px; border-radius:50%; font-size:20px;">▶</button>
+              <button id="stFwd" class="icon-btn">+10s</button>
+            </div>
+          </div>
+
+          <div class="studio-hud">
+            <div class="studio-hud-box" style="border-color:rgba(16,185,129,0.45);">
+              <div style="font-size:10px; font-weight:700; color:var(--emerald-400);">ACORDE DOMINANTE</div>
+              <div id="stChordVal" class="studio-hud-val">—</div>
+            </div>
+            <div class="studio-hud-box" style="border-color:rgba(34,211,238,0.45);">
+              <div style="font-size:10px; font-weight:700; color:var(--cyan-400);">BPM</div>
+              <div id="stBpmVal" class="studio-hud-val">—</div>
+            </div>
+          </div>
+
+          <div id="stTimelineCard" class="studio-card hidden">
+            <div style="font-size:10px; font-weight:700; color:var(--slate-400);">ACORDES POR PARTE</div>
+            <div id="stChordStrip" class="chord-strip"></div>
+          </div>
+
+          <div class="studio-card">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span style="font-size:10.5px; font-weight:700; color:var(--amber-300);">ENTONACIÓN (SIN CAMBIAR VELOCIDAD)</span>
+              <strong id="stPitchLabel" style="font-family:ui-monospace,monospace; font-size:13px;">0 st</strong>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <button id="stPitchDown" class="icon-btn">-1</button>
+              <input id="stPitchSlider" type="range" min="-12" max="12" step="1" value="0" style="flex:1; accent-color:var(--amber-400);" />
+              <button id="stPitchUp" class="icon-btn">+1</button>
+            </div>
+            <button id="stPitchReset" class="icon-btn ghost hidden" style="align-self:flex-start; color:var(--cyan-400); padding-left:0;">Restaurar tono original (0 st)</button>
+          </div>
+
+          <div class="studio-card">
+            <div id="stLyricsTitle" style="font-size:10.5px; font-weight:700; color:var(--amber-300);">LETRAS / NOTAS</div>
+            <div id="stLyricsBody" class="lyrics-box">Sin letras ID3 disponibles en este audio. Carga un MP3 con etiqueta USLT o añade notas en la canción.</div>
+          </div>
+        </div>
+
+        <div id="stRecPane" class="editor-body hidden">
+          <div class="studio-card" style="align-items:center;">
+            <div id="stRecStatus" style="font-size:11px; font-weight:700; color:var(--slate-400);">LISTA PARA GRABAR (192 KBPS)</div>
+            <div id="stRecTimer" class="rec-timer">00:00</div>
+            <div id="stRecFile" style="font-size:11px; color:var(--slate-400);"></div>
+            <div style="display:flex; gap:10px;">
+              <button id="stRecStart" class="icon-btn" style="background:var(--rose-400); color:var(--slate-950); border-color:var(--rose-400); padding:10px 18px; font-size:13px;">● Grabar</button>
+              <button id="stRecPause" class="icon-btn hidden" style="background:var(--amber-400); color:var(--slate-950); border-color:var(--amber-400); padding:10px 16px; font-size:13px;">❚❚ Pausar</button>
+              <button id="stRecStop" class="icon-btn hidden" style="color:var(--rose-400); border-color:var(--rose-400); padding:10px 16px; font-size:13px;">■ Parar</button>
+            </div>
+            <div style="font-size:10.5px; color:var(--slate-500); text-align:center; line-height:1.4;">
+              Graba a 192 kbps con Wake Lock activo y guardado offline en IndexedDB. Puedes cerrar esta ventana sin detener la grabación.
+            </div>
+          </div>
+          <div style="font-size:11px; font-weight:700; color:var(--slate-400);">GRABACIONES GUARDADAS</div>
+          <div id="stRecList" style="display:flex; flex-direction:column; gap:6px;"></div>
+        </div>
+      `;
+      root.appendChild(wrap);
+
+      const updateTabs = () => {
+        wrap.querySelector('#stTabPlayer').className = 'tab-btn' + (activeTab === 0 ? ' active' : '');
+        wrap.querySelector('#stTabRec').className = 'tab-btn' + (activeTab === 1 ? ' active' : '');
+        wrap.querySelector('#stTabRec').textContent = recState.isRecording ? 'Grabadora (REC)' : 'Grabadora 192k';
+        wrap.querySelector('#stPlayerPane').classList.toggle('hidden', activeTab !== 0);
+        wrap.querySelector('#stRecPane').classList.toggle('hidden', activeTab !== 1);
+      };
+
+      const updateLyricsAndMetaUI = () => {
+        wrap.querySelector('#stTrackTitle').textContent = id3Meta.title || (track ? track.title : 'Reproductor DSP');
+        wrap.querySelector('#stTrackSub').textContent = [id3Meta.artist || (track ? track.artist : ''), id3Meta.key ? ('Tono: ' + id3Meta.key) : ''].filter(Boolean).join(' · ');
+        const bpmText = id3Meta.bpm || (track && track.bpm) || (detectedBpm ? String(detectedBpm) : '—');
+        wrap.querySelector('#stBpmVal').textContent = bpmText;
+
+        const hasId3 = !!(id3Meta.lyrics && id3Meta.lyrics.trim());
+        wrap.querySelector('#stLyricsTitle').textContent = hasId3 ? 'LETRAS (ID3 TAG)' : 'LETRAS / NOTAS';
+        wrap.querySelector('#stLyricsTitle').style.color = hasId3 ? 'var(--emerald-400)' : 'var(--amber-300)';
+        wrap.querySelector('#stLyricsBody').textContent = hasId3
+          ? id3Meta.lyrics
+          : ((track && track.comments && track.comments.trim()) ? track.comments : 'Sin letras ID3 disponibles en este audio. Carga un MP3 con etiqueta USLT o añade notas en la canción.');
+      };
+
+      const updatePitchUI = () => {
+        wrap.querySelector('#stPitchLabel').textContent = (pitchSemitones > 0 ? '+' : '') + pitchSemitones + ' st';
+        wrap.querySelector('#stPitchSlider').value = String(pitchSemitones);
+        wrap.querySelector('#stPitchReset').classList.toggle('hidden', pitchSemitones === 0);
+      };
+
+      const renderRecPanel = async () => {
+        const statusEl = wrap.querySelector('#stRecStatus');
+        const timerEl = wrap.querySelector('#stRecTimer');
+        const fileEl = wrap.querySelector('#stRecFile');
+        const bStart = wrap.querySelector('#stRecStart');
+        const bPause = wrap.querySelector('#stRecPause');
+        const bStop = wrap.querySelector('#stRecStop');
+        if (!statusEl) return;
+
+        timerEl.textContent = formatMMSS(recState.elapsedSec);
+        fileEl.textContent = recState.fileName || '';
+        if (recState.isRecording) {
+          statusEl.textContent = recState.isPaused ? 'GRABACIÓN EN PAUSA' : 'GRABANDO (192 KBPS)';
+          statusEl.style.color = recState.isPaused ? 'var(--amber-300)' : 'var(--rose-400)';
+          bStart.classList.add('hidden');
+          bPause.classList.remove('hidden');
+          bStop.classList.remove('hidden');
+          bPause.textContent = recState.isPaused ? '▶ Reanudar' : '❚❚ Pausar';
+        } else {
+          statusEl.textContent = 'LISTA PARA GRABAR (192 KBPS)';
+          statusEl.style.color = 'var(--slate-400)';
+          bStart.classList.remove('hidden');
+          bPause.classList.add('hidden');
+          bStop.classList.add('hidden');
+        }
+        updateTabs();
+
+        const listEl = wrap.querySelector('#stRecList');
+        const items = await listRecordingsFromDb();
+        listEl.innerHTML = '';
+        if (items.length === 0) {
+          listEl.innerHTML = '<div style="font-size:12px; color:var(--slate-500);">Todavía no hay grabaciones guardadas.</div>';
+          return;
+        }
+        items.forEach((item) => {
+          const row = document.createElement('div');
+          row.className = 'setlist-item';
+          row.innerHTML = `
+            <div class="setlist-item-info">
+              <div class="setlist-item-name"></div>
+              <div class="setlist-item-count">${formatMMSS(item.durationSec || 0)} · ${Math.round((item.size || 0) / 1024)} KB</div>
+            </div>
+            <button class="icon-btn ghost btn-play" style="color:var(--emerald-400);" title="Reproducir">▶</button>
+            <button class="icon-btn ghost btn-dl" style="color:var(--cyan-400);" title="Descargar">⬇</button>
+            <button class="icon-btn ghost btn-del" style="color:var(--rose-400);" title="Borrar">🗑</button>
+          `;
+          row.querySelector('.setlist-item-name').textContent = item.name;
+          row.querySelector('.btn-play').addEventListener('click', () => {
+            activeTab = 0;
+            updateTabs();
+            loadBlobIntoPlayer(item.blob, item.name);
+          });
+          row.querySelector('.btn-dl').addEventListener('click', () => {
+            const u = URL.createObjectURL(item.blob);
+            const a = document.createElement('a');
+            a.href = u; a.download = item.name; document.body.appendChild(a); a.click(); a.remove();
+            setTimeout(() => URL.revokeObjectURL(u), 1500);
+          });
+          row.querySelector('.btn-del').addEventListener('click', async () => {
+            await deleteRecordingFromDb(item.id);
+            renderRecPanel();
+          });
+          listEl.appendChild(row);
+        });
+      };
+
+      recState.onUiChange = () => renderRecPanel();
+
+      function startAnalysisLoop() {
+        cancelAnimationFrame(rafId);
+        const freqData = new Uint8Array(analyser ? analyser.frequencyBinCount : 2048);
+        const tick = () => {
+          if (!wrap.isConnected) return;
+          if (!audioEl.paused && analyser && audioCtx) {
+            const cur = audioEl.currentTime || 0;
+            const dur = audioEl.duration || 0;
+            wrap.querySelector('#stCurTime').textContent = formatMMSS(Math.floor(cur));
+            if (isFinite(dur) && dur > 0) {
+              wrap.querySelector('#stDurTime').textContent = formatMMSS(Math.floor(dur));
+              wrap.querySelector('#stSeek').max = String(Math.floor(dur));
+              wrap.querySelector('#stSeek').value = String(Math.floor(cur));
+            }
+            analyser.getByteFrequencyData(freqData);
+            const sr = audioCtx.sampleRate || 44100;
+            const binHz = sr / analyser.fftSize;
+            const chroma = new Float32Array(12);
+            let totalE = 0, lowE = 0;
+            for (let k = 1; k < freqData.length; k++) {
+              const mag = freqData[k];
+              const f = k * binHz;
+              if (f >= 50 && f <= 220) lowE += mag;
+              if (f >= 65 && f <= 2100 && mag > 18) {
+                const midi = 69 + 12 * Math.log2(f / 440);
+                const pc = ((Math.round(midi) % 12) + 12) % 12;
+                chroma[pc] += mag * mag;
+                totalE += mag * mag;
+              }
+            }
+            for (let i = 0; i < 12; i++) smoothChroma[i] = smoothChroma[i] * 0.78 + chroma[i] * 0.22;
+
+            let best = '—';
+            if (totalE > 3000) {
+              let bestScore = 0.42;
+              let normA = 0;
+              for (let i = 0; i < 12; i++) normA += smoothChroma[i] * smoothChroma[i];
+              normA = Math.sqrt(normA) || 1;
+              for (const tpl of CHORD_TEMPLATES) {
+                let dot = 0, normB = 0;
+                for (let i = 0; i < 12; i++) { dot += smoothChroma[i] * tpl.vec[i]; normB += tpl.vec[i] * tpl.vec[i]; }
+                const sc = dot / (normA * Math.sqrt(normB));
+                if (sc > bestScore) { bestScore = sc; best = tpl.name; }
+              }
+            }
+            wrap.querySelector('#stChordVal').textContent = best;
+
+            const sec = Math.floor(cur);
+            if (best !== '—' && best !== lastTimelineChord && sec - lastTimelineSec >= 4) {
+              lastTimelineChord = best;
+              lastTimelineSec = sec;
+              chordTimeline.push({ sec, chord: best });
+              if (chordTimeline.length > 24) chordTimeline.shift();
+              const card = wrap.querySelector('#stTimelineCard');
+              const strip = wrap.querySelector('#stChordStrip');
+              card.classList.remove('hidden');
+              strip.innerHTML = '';
+              chordTimeline.forEach((c) => {
+                const ch = document.createElement('span');
+                ch.className = 'chord-chip';
+                ch.textContent = formatMMSS(c.sec) + ' · ' + c.chord;
+                strip.appendChild(ch);
+              });
+            }
+
+            const now = performance.now();
+            const flux = Math.max(0, lowE - prevLowEnergy);
+            prevLowEnergy = lowE * 0.65 + prevLowEnergy * 0.35;
+            if (flux > 280 && now - lastOnsetMs > 280) {
+              lastOnsetMs = now;
+              onsetTimes.push(now);
+              if (onsetTimes.length > 16) onsetTimes.shift();
+              if (onsetTimes.length >= 5) {
+                const diffs = [];
+                for (let i = 1; i < onsetTimes.length; i++) {
+                  const d = onsetTimes[i] - onsetTimes[i - 1];
+                  if (d >= 300 && d <= 1000) diffs.push(d);
+                }
+                if (diffs.length >= 3) {
+                  diffs.sort((a, b) => a - b);
+                  detectedBpm = Math.max(60, Math.min(200, Math.round(60000 / diffs[Math.floor(diffs.length / 2)])));
+                  if (!id3Meta.bpm && !(track && track.bpm)) {
+                    wrap.querySelector('#stBpmVal').textContent = String(detectedBpm);
+                  }
+                }
+              }
+            }
+          }
+          rafId = requestAnimationFrame(tick);
+        };
+        rafId = requestAnimationFrame(tick);
+      }
+
+      async function loadBlobIntoPlayer(blob, name) {
+        if (objectUrl) URL.revokeObjectURL(objectUrl);
+        objectUrl = URL.createObjectURL(blob);
+        audioEl.src = objectUrl;
+        audioEl.playbackRate = 1.0;
+        wrap.querySelector('#stPlayerWarn').classList.add('hidden');
+        chordTimeline = [];
+        lastTimelineSec = -10;
+        lastTimelineChord = '';
+        wrap.querySelector('#stTimelineCard').classList.add('hidden');
+        try {
+          const ab = await blob.slice(0, 262144).arrayBuffer();
+          id3Meta = parseId3FromArrayBuffer(ab);
+        } catch (_) {
+          id3Meta = { title: '', artist: '', bpm: '', key: '', lyrics: '' };
+        }
+        if (!id3Meta.title && name) id3Meta.title = name;
+        updateLyricsAndMetaUI();
+        ensureAudioGraph();
+        audioEl.play().then(() => {
+          wrap.querySelector('#stPlayPause').textContent = '❚❚';
+          startAnalysisLoop();
+        }).catch(() => {});
+      }
+
+      // Wire Studio Events
+      wrap.querySelector('#stTabPlayer').addEventListener('click', () => { activeTab = 0; updateTabs(); });
+      wrap.querySelector('#stTabRec').addEventListener('click', () => { activeTab = 1; updateTabs(); renderRecPanel(); });
+
+      wrap.querySelector('#stPickFile').addEventListener('click', () => {
+        const inp = document.getElementById('inputAudioFile');
+        inp.onchange = (e) => {
+          const f = (e.target.files || [])[0];
+          inp.value = '';
+          if (f) loadBlobIntoPlayer(f, f.name);
+        };
+        inp.click();
+      });
+
+      if (track && track.link && track.link.trim()) {
+        const extBtn = wrap.querySelector('#stOpenExt');
+        extBtn.classList.remove('hidden');
+        extBtn.addEventListener('click', () => openExternalLink(track.link));
+        const normUrl = /^https?:\/\//i.test(track.link.trim()) ? track.link.trim() : 'https://' + track.link.trim();
+        if (/\.(mp3|m4a|wav|ogg|flac|aac)(\?.*)?$/i.test(normUrl)) {
+          audioEl.src = normUrl;
+          ensureAudioGraph();
+          fetch(normUrl, { headers: { Range: 'bytes=0-131071' } })
+            .then((r) => r.ok ? r.arrayBuffer() : null)
+            .then((ab) => { if (ab) { id3Meta = parseId3FromArrayBuffer(ab); updateLyricsAndMetaUI(); } })
+            .catch(() => {});
+        } else {
+          const warn = wrap.querySelector('#stPlayerWarn');
+          warn.textContent = 'El enlace asociado parece una plataforma web (YouTube/Spotify). Ábrelo externamente o pulsa "Cargar MP3 / Audio" para usar afinación, acordes e ID3.';
+          warn.classList.remove('hidden');
+        }
+      }
+
+      wrap.querySelector('#stPlayPause').addEventListener('click', () => {
+        if (!audioEl.src) { showToast('Carga primero un archivo de audio o una grabación.'); return; }
+        ensureAudioGraph();
+        if (audioEl.paused) {
+          audioEl.play().then(() => {
+            wrap.querySelector('#stPlayPause').textContent = '❚❚';
+            startAnalysisLoop();
+          }).catch(() => showToast('No se pudo reproducir el enlace directamente.'));
+        } else {
+          audioEl.pause();
+          wrap.querySelector('#stPlayPause').textContent = '▶';
+        }
+      });
+
+      wrap.querySelector('#stSeek').addEventListener('input', (e) => {
+        if (isFinite(audioEl.duration)) audioEl.currentTime = Number(e.target.value) || 0;
+      });
+      wrap.querySelector('#stRew').addEventListener('click', () => { audioEl.currentTime = Math.max(0, (audioEl.currentTime || 0) - 10); });
+      wrap.querySelector('#stFwd').addEventListener('click', () => { audioEl.currentTime = Math.min(audioEl.duration || 0, (audioEl.currentTime || 0) + 10); });
+
+      wrap.querySelector('#stPitchDown').addEventListener('click', () => { pitchSemitones = Math.max(-12, pitchSemitones - 1); updatePitchUI(); });
+      wrap.querySelector('#stPitchUp').addEventListener('click', () => { pitchSemitones = Math.min(12, pitchSemitones + 1); updatePitchUI(); });
+      wrap.querySelector('#stPitchSlider').addEventListener('input', (e) => { pitchSemitones = parseInt(e.target.value, 10) || 0; updatePitchUI(); });
+      wrap.querySelector('#stPitchReset').addEventListener('click', () => { pitchSemitones = 0; updatePitchUI(); });
+
+      wrap.querySelector('#stRecStart').addEventListener('click', () => startPwaRecording(track ? track.title : BAND_META[appState.activeBand].name));
+      wrap.querySelector('#stRecPause').addEventListener('click', pauseOrResumePwaRecording);
+      wrap.querySelector('#stRecStop').addEventListener('click', stopPwaRecording);
+
+      wrap.querySelector('#stClose').addEventListener('click', () => {
+        recState.onUiChange = null;
+        cancelAnimationFrame(rafId);
+        try { audioEl.pause(); } catch (_) {}
+        if (objectUrl) URL.revokeObjectURL(objectUrl);
+        if (audioCtx) { try { audioCtx.close(); } catch (_) {} }
+        clearOverlay();
+      });
+
+      updateTabs();
+      updateLyricsAndMetaUI();
+      updatePitchUI();
+      renderRecPanel();
     }
 
     // ---- Boot ----
@@ -3266,6 +4015,7 @@
         else refreshPermissionsAndSync(true);
       });
       document.getElementById('btnAddTrack').addEventListener('click', () => openTrackEditor(null));
+      document.getElementById('btnAudioStudio').addEventListener('click', () => openAudioStudio(1, null));
       document.getElementById('btnManageSetlists').addEventListener('click', openManageSetlistsModal);
 
       // Access Request Card events
