@@ -1080,7 +1080,7 @@
   <script>
     'use strict';
 
-    const APP_VERSION = '2.8.0';
+    const APP_VERSION = '2.10.0';
     const APP_DATE = '31/12/2026';
     const LOCAL_STORAGE_KEY = 'setlistmanager_pwa_state_v1';
     const SETTINGS_KEY = 'setlistmanager_pwa_settings_v1';
@@ -1907,21 +1907,21 @@
       window.open(url, '_blank', 'noopener,noreferrer');
     }
 
-    // ---- Drag & Drop with Viewport Clamping & Auto-Scroll ----
+    // ---- Drag & Drop (Window-bound: nunca se pierde al re-renderizar ni al llegar al borde) ----
     let dragState = null;
 
     function attachDragHandlers(handle, row, trackId) {
       handle.addEventListener('pointerdown', (e) => {
         if (e.button !== 0 && e.pointerType === 'mouse') return;
         e.preventDefault();
-        handle.setPointerCapture(e.pointerId);
+        if (dragState) return;
 
         const listEl = document.getElementById('trackList');
         pushUndo();
         dragState = {
           trackId,
           pointerId: e.pointerId,
-          lastY: e.clientY,
+          rawY: e.clientY,
           scrollTimer: null
         };
         row.classList.add('dragging');
@@ -1929,45 +1929,46 @@
         const autoScrollLoop = () => {
           if (!dragState) return;
           const rect = listEl.getBoundingClientRect();
-          const topZone = rect.top + 95;
-          const botZone = rect.bottom - 95;
+          const topZone = rect.top + 85;
+          const botZone = rect.bottom - 85;
+          const maxScroll = Math.max(0, listEl.scrollHeight - listEl.clientHeight);
           let delta = 0;
-          if (dragState.lastY < topZone) {
-            delta = -Math.max(5, Math.min(20, (topZone - dragState.lastY) * 0.28));
-          } else if (dragState.lastY > botZone) {
-            delta = Math.max(5, Math.min(20, (dragState.lastY - botZone) * 0.28));
+          if (dragState.rawY < topZone && listEl.scrollTop > 0) {
+            delta = -Math.max(4, Math.min(18, (topZone - dragState.rawY) * 0.25));
+          } else if (dragState.rawY > botZone && listEl.scrollTop < maxScroll) {
+            delta = Math.max(4, Math.min(18, (dragState.rawY - botZone) * 0.25));
           }
           if (delta !== 0) {
-            listEl.scrollTop += delta;
-            tryReorderAtY(dragState.lastY);
+            listEl.scrollTop = Math.max(0, Math.min(maxScroll, listEl.scrollTop + delta));
           }
+          tryReorderAtY(dragState.rawY);
           dragState.scrollTimer = requestAnimationFrame(autoScrollLoop);
         };
         dragState.scrollTimer = requestAnimationFrame(autoScrollLoop);
 
         const onMove = (ev) => {
           if (!dragState || ev.pointerId !== dragState.pointerId) return;
-          const rect = listEl.getBoundingClientRect();
-          dragState.lastY = Math.max(rect.top + 4, Math.min(rect.bottom - 4, ev.clientY));
-          tryReorderAtY(dragState.lastY);
+          ev.preventDefault();
+          dragState.rawY = ev.clientY;
+          tryReorderAtY(dragState.rawY);
         };
 
-        const onEnd = () => {
-          if (!dragState) return;
+        const onEnd = (ev) => {
+          if (!dragState || (ev && ev.pointerId !== undefined && ev.pointerId !== dragState.pointerId)) return;
           cancelAnimationFrame(dragState.scrollTimer);
           dragState = null;
-          handle.removeEventListener('pointermove', onMove);
-          handle.removeEventListener('pointerup', onEnd);
-          handle.removeEventListener('pointercancel', onEnd);
+          window.removeEventListener('pointermove', onMove);
+          window.removeEventListener('pointerup', onEnd);
+          window.removeEventListener('pointercancel', onEnd);
           saveLocal();
           enqueueOp(appState.activeBand);
           scheduleAutoSave(appState.activeBand);
           render();
         };
 
-        handle.addEventListener('pointermove', onMove);
-        handle.addEventListener('pointerup', onEnd);
-        handle.addEventListener('pointercancel', onEnd);
+        window.addEventListener('pointermove', onMove, { passive: false });
+        window.addEventListener('pointerup', onEnd);
+        window.addEventListener('pointercancel', onEnd);
       });
     }
 
@@ -1980,19 +1981,33 @@
       if (fromIdx === -1) return;
 
       const listEl = document.getElementById('trackList');
+      const rect = listEl.getBoundingClientRect();
+      const clampedY = Math.max(rect.top + 4, Math.min(rect.bottom - 4, clientY));
       const rows = Array.from(listEl.querySelectorAll('.track-row'));
+      if (rows.length === 0) return;
+
+      const maxScroll = Math.max(0, listEl.scrollHeight - listEl.clientHeight);
       let toIdx = fromIdx;
+
       for (let i = 0; i < rows.length; i++) {
         const r = rows[i].getBoundingClientRect();
-        if (clientY >= r.top && clientY <= r.bottom) {
+        if (clampedY >= r.top && clampedY <= r.bottom) {
           toIdx = i;
           break;
         }
       }
+      if (listEl.scrollTop <= 1 && clientY <= rect.top + 16) {
+        toIdx = 0;
+      } else if (listEl.scrollTop >= maxScroll - 1 && clientY >= rect.bottom - 16) {
+        toIdx = tracks.length - 1;
+      }
+
       if (toIdx !== fromIdx && toIdx >= 0 && toIdx < tracks.length) {
+        const prevScroll = listEl.scrollTop;
         const [moved] = tracks.splice(fromIdx, 1);
         tracks.splice(toIdx, 0, moved);
         render();
+        listEl.scrollTop = prevScroll;
         const newRow = listEl.querySelector('.track-row[data-id="' + dragState.trackId + '"]');
         if (newRow) newRow.classList.add('dragging');
       }
@@ -2530,37 +2545,37 @@
           <span style="font-weight:700; font-size:15px;">${isEdit ? 'Editar Canción' : 'Añadir Nueva Canción'}</span>
           <button id="edSave" class="icon-btn primary">Guardar</button>
         </div>
-        <div class="editor-body">
-          <div class="field-group">
+        <div class="editor-body" style="padding:6px 8px; gap:4px;">
+          <div class="field-group" style="gap:2px;">
             <label class="field-label">Título</label>
-            <input id="edTitle" class="field-input" type="text" placeholder="Título de la canción" />
+            <input id="edTitle" class="field-input" style="padding:7px 8px;" type="text" placeholder="Título de la canción" />
           </div>
-          <div class="editor-row-3">
-            <div class="field-group">
+          <div class="editor-row-3" style="gap:4px;">
+            <div class="field-group" style="gap:2px;">
               <label class="field-label">Artista</label>
-              <input id="edArtist" class="field-input" type="text" placeholder="Artista / Ref." />
+              <input id="edArtist" class="field-input" style="padding:7px 8px;" type="text" placeholder="Artista / Ref." />
             </div>
-            <div class="field-group">
+            <div class="field-group" style="gap:2px;">
               <label class="field-label">BPM</label>
-              <input id="edBpm" class="field-input" type="text" placeholder="120 / 140" />
+              <input id="edBpm" class="field-input" style="padding:7px 8px;" type="text" placeholder="120 / 140" />
             </div>
-            <div class="field-group">
+            <div class="field-group" style="gap:2px;">
               <label class="field-label">Duración</label>
-              <input id="edDur" class="field-input" type="text" placeholder="03:30" />
+              <input id="edDur" class="field-input" style="padding:7px 8px;" type="text" placeholder="03:30" />
             </div>
           </div>
 
-          <div class="field-group">
+          <div class="field-group" style="gap:2px;">
             <div style="display:flex; justify-content:space-between; align-items:center;">
-              <label class="field-label">ENLACES / VERSIONES (URL, Google Drive o Archivo Local)</label>
-              <button id="edAddLinkBtn" type="button" class="icon-btn ghost" style="color:var(--emerald-400); font-size:11.5px; padding:2px 6px;">+ Añadir versión</button>
+              <label class="field-label">ENLACES / VERSIONES</label>
+              <button id="edAddLinkBtn" type="button" class="icon-btn" title="Añadir versión" aria-label="Añadir versión" style="width:26px; height:26px; border-radius:50%; padding:0; color:var(--emerald-400); border-color:rgba(16,185,129,0.55); background:rgba(5,150,105,0.2); font-size:16px; line-height:1;">+</button>
             </div>
-            <div id="edLinksContainer" style="display:flex; flex-direction:column; gap:6px;"></div>
+            <div id="edLinksContainer" style="display:flex; flex-direction:column; gap:3px;"></div>
           </div>
 
-          <div class="field-group" style="flex:1; display:flex; flex-direction:column;">
+          <div class="field-group" style="flex:1; display:flex; flex-direction:column; gap:2px;">
             <label class="field-label">Comentarios / Notas</label>
-            <textarea id="edComments" class="field-textarea" placeholder="Anotaciones, letras, tonos, estructura..."></textarea>
+            <textarea id="edComments" class="field-textarea" style="padding:7px 8px;" placeholder="Anotaciones, letras, tonos, estructura..."></textarea>
           </div>
         </div>
       `;
@@ -2583,7 +2598,7 @@
         linksCont.innerHTML = '';
         draftLinks.forEach((item, idx) => {
           const card = document.createElement('div');
-          card.style.cssText = 'background:var(--slate-900); border:1px solid var(--slate-800); border-radius:8px; padding:8px; display:flex; flex-direction:column; gap:6px;';
+          card.style.cssText = 'background:var(--slate-900); border:1px solid var(--slate-800); border-radius:7px; padding:5px; display:flex; flex-direction:column; gap:3px;';
           const topRow = document.createElement('div');
           topRow.style.cssText = 'display:flex; gap:6px; align-items:center;';
 
@@ -2644,7 +2659,7 @@
           const urlInp = document.createElement('input');
           urlInp.type = 'text';
           urlInp.className = 'field-input';
-          urlInp.style.padding = '8px 10px';
+          urlInp.style.padding = '6px 8px';
           urlInp.placeholder = 'URL, enlace Google Drive o selecciona archivo...';
           urlInp.value = item.url;
           urlInp.addEventListener('input', (e) => { draftLinks[idx].url = e.target.value; });
@@ -2935,6 +2950,14 @@
 
           <div style="font-size:11px; font-weight:700; color:var(--amber-300); margin-top:4px; letter-spacing:0.03em;">HISTORIAL DE VERSIONES</div>
           <div class="changelog-box">
+            <div class="changelog-item">
+              <div class="changelog-ver">v2.10.0 (31/12/2026) — Editor compacto, Grabadora limpia y Arrastre blindado</div>
+              Arrastre anclado a ventana para no perder la canción al hacer scroll ni al llegar a la primera o última canción, editor ultracompacto con botón de icono (+) para añadir versiones y vista de grabadora sin textos explicativos.
+            </div>
+            <div class="changelog-item">
+              <div class="changelog-ver">v2.9.0 (31/12/2026) — Control preciso de Entonación y Velocidad</div>
+              Entonación controlada por botones (-0,5 / -0,1 / +0,1 / +0,5) sin límite y nuevo control de velocidad de reproducción con selector para mantener o variar el tono.
+            </div>
             <div class="changelog-item">
               <div class="changelog-ver">v2.8.0 (31/12/2026) — Google Drive, Múltiples Versiones y Selector Local</div>
               Soporte para múltiples enlaces/versiones por canción (Estudio, Grabada, Directo, Ensayo, Acústico, Backing Track) con selector desplegable, selector de archivos de audio locales guardados offline en IndexedDB y soporte de descarga de enlaces de Google Drive.
@@ -3406,7 +3429,9 @@
       let analyser = null;
       let pitchNode = null;
       let rafId = null;
-      let pitchSemitones = 0;
+      let pitchSemitones = 0.0;
+      let playbackSpeed = 1.0;
+      let speedChangesPitch = false;
       let id3Meta = { title: '', artist: '', bpm: '', key: '', lyrics: '' };
       let smoothChroma = new Float32Array(12);
       let prevLowEnergy = 0;
@@ -3445,7 +3470,7 @@
           const outL = ev.outputBuffer.getChannelData(0);
           const outR = ev.outputBuffer.getChannelData(1);
 
-          if (pitchSemitones === 0) {
+          if (Math.abs(pitchSemitones) < 0.01) {
             outL.set(inL);
             outR.set(inR);
             return;
@@ -3545,15 +3570,34 @@
 
           <div class="studio-card">
             <div style="display:flex; justify-content:space-between; align-items:center;">
-              <span style="font-size:10.5px; font-weight:700; color:var(--amber-300);">ENTONACIÓN (SIN CAMBIAR VELOCIDAD)</span>
-              <strong id="stPitchLabel" style="font-family:ui-monospace,monospace; font-size:13px;">0 st</strong>
+              <span style="font-size:10.5px; font-weight:700; color:var(--amber-300);">ENTONACIÓN (SIN LÍMITE)</span>
+              <strong id="stPitchLabel" style="font-family:ui-monospace,monospace; font-size:14px;">0.0 st</strong>
             </div>
-            <div style="display:flex; align-items:center; gap:8px;">
-              <button id="stPitchDown" class="icon-btn">-1</button>
-              <input id="stPitchSlider" type="range" min="-12" max="12" step="1" value="0" style="flex:1; accent-color:var(--amber-400);" />
-              <button id="stPitchUp" class="icon-btn">+1</button>
+            <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:6px;">
+              <button id="stPitchM05" class="icon-btn" style="border-color:rgba(251,191,36,0.45); height:36px;">-0,5</button>
+              <button id="stPitchM01" class="icon-btn" style="border-color:rgba(251,191,36,0.45); height:36px;">-0,1</button>
+              <button id="stPitchP01" class="icon-btn" style="border-color:rgba(251,191,36,0.45); height:36px;">+0,1</button>
+              <button id="stPitchP05" class="icon-btn" style="border-color:rgba(251,191,36,0.45); height:36px;">+0,5</button>
             </div>
-            <button id="stPitchReset" class="icon-btn ghost hidden" style="align-self:flex-start; color:var(--cyan-400); padding-left:0;">Restaurar tono original (0 st)</button>
+            <button id="stPitchReset" class="icon-btn ghost hidden" style="align-self:flex-start; color:var(--cyan-400); padding-left:0;">Restaurar entonación (0.0 st)</button>
+          </div>
+
+          <div class="studio-card">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span style="font-size:10.5px; font-weight:700; color:var(--cyan-400);">VELOCIDAD DE REPRODUCCIÓN</span>
+              <strong id="stSpeedLabel" style="font-family:ui-monospace,monospace; font-size:14px;">1.0x</strong>
+            </div>
+            <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:6px;">
+              <button id="stSpeedM05" class="icon-btn" style="border-color:rgba(34,211,238,0.45); height:36px;">-0,5</button>
+              <button id="stSpeedM01" class="icon-btn" style="border-color:rgba(34,211,238,0.45); height:36px;">-0,1</button>
+              <button id="stSpeedP01" class="icon-btn" style="border-color:rgba(34,211,238,0.45); height:36px;">+0,1</button>
+              <button id="stSpeedP05" class="icon-btn" style="border-color:rgba(34,211,238,0.45); height:36px;">+0,5</button>
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+              <button id="stSpeedNoPitch" class="tab-btn active">Sin cambio de tono</button>
+              <button id="stSpeedWithPitch" class="tab-btn">Con cambio de tono</button>
+            </div>
+            <button id="stSpeedReset" class="icon-btn ghost hidden" style="align-self:flex-start; color:var(--cyan-400); padding-left:0;">Restaurar velocidad (1.0x)</button>
           </div>
 
           <div class="studio-card">
@@ -3572,9 +3616,7 @@
               <button id="stRecPause" class="icon-btn hidden" style="background:var(--amber-400); color:var(--slate-950); border-color:var(--amber-400); padding:10px 16px; font-size:13px;">❚❚ Pausar</button>
               <button id="stRecStop" class="icon-btn hidden" style="color:var(--rose-400); border-color:var(--rose-400); padding:10px 16px; font-size:13px;">■ Parar</button>
             </div>
-            <div style="font-size:10.5px; color:var(--slate-500); text-align:center; line-height:1.4;">
-              Graba a 192 kbps con Wake Lock activo y guardado offline en IndexedDB. Puedes cerrar esta ventana sin detener la grabación.
-            </div>
+
           </div>
           <div style="font-size:11px; font-weight:700; color:var(--slate-400);">GRABACIONES GUARDADAS</div>
           <div id="stRecList" style="display:flex; flex-direction:column; gap:6px;"></div>
@@ -3604,10 +3646,27 @@
           : ((track && track.comments && track.comments.trim()) ? track.comments : 'Sin letras ID3 disponibles en este audio. Carga un MP3 con etiqueta USLT o añade notas en la canción.');
       };
 
+      const applyAudioSpeedSettings = () => {
+        const safeSpeed = Math.max(0.1, playbackSpeed);
+        audioEl.playbackRate = safeSpeed;
+        const preserve = !speedChangesPitch;
+        if ('preservesPitch' in audioEl) audioEl.preservesPitch = preserve;
+        if ('mozPreservesPitch' in audioEl) audioEl.mozPreservesPitch = preserve;
+        if ('webkitPreservesPitch' in audioEl) audioEl.webkitPreservesPitch = preserve;
+      };
+
       const updatePitchUI = () => {
-        wrap.querySelector('#stPitchLabel').textContent = (pitchSemitones > 0 ? '+' : '') + pitchSemitones + ' st';
-        wrap.querySelector('#stPitchSlider').value = String(pitchSemitones);
-        wrap.querySelector('#stPitchReset').classList.toggle('hidden', pitchSemitones === 0);
+        const isZero = Math.abs(pitchSemitones) < 0.01;
+        wrap.querySelector('#stPitchLabel').textContent = isZero ? '0.0 st' : ((pitchSemitones > 0 ? '+' : '') + pitchSemitones.toFixed(1) + ' st');
+        wrap.querySelector('#stPitchReset').classList.toggle('hidden', isZero);
+      };
+
+      const updateSpeedUI = () => {
+        wrap.querySelector('#stSpeedLabel').textContent = playbackSpeed.toFixed(1) + 'x';
+        wrap.querySelector('#stSpeedReset').classList.toggle('hidden', Math.abs(playbackSpeed - 1.0) < 0.05);
+        wrap.querySelector('#stSpeedNoPitch').className = 'tab-btn' + (!speedChangesPitch ? ' active' : '');
+        wrap.querySelector('#stSpeedWithPitch').className = 'tab-btn' + (speedChangesPitch ? ' active' : '');
+        applyAudioSpeedSettings();
       };
 
       const renderRecPanel = async () => {
@@ -3775,7 +3834,7 @@
         if (objectUrl) URL.revokeObjectURL(objectUrl);
         objectUrl = URL.createObjectURL(blob);
         audioEl.src = objectUrl;
-        audioEl.playbackRate = 1.0;
+        applyAudioSpeedSettings();
         wrap.querySelector('#stPlayerWarn').classList.add('hidden');
         chordTimeline = [];
         lastTimelineSec = -10;
@@ -3916,10 +3975,21 @@
       wrap.querySelector('#stRew').addEventListener('click', () => { audioEl.currentTime = Math.max(0, (audioEl.currentTime || 0) - 10); });
       wrap.querySelector('#stFwd').addEventListener('click', () => { audioEl.currentTime = Math.min(audioEl.duration || 0, (audioEl.currentTime || 0) + 10); });
 
-      wrap.querySelector('#stPitchDown').addEventListener('click', () => { pitchSemitones = Math.max(-12, pitchSemitones - 1); updatePitchUI(); });
-      wrap.querySelector('#stPitchUp').addEventListener('click', () => { pitchSemitones = Math.min(12, pitchSemitones + 1); updatePitchUI(); });
-      wrap.querySelector('#stPitchSlider').addEventListener('input', (e) => { pitchSemitones = parseInt(e.target.value, 10) || 0; updatePitchUI(); });
-      wrap.querySelector('#stPitchReset').addEventListener('click', () => { pitchSemitones = 0; updatePitchUI(); });
+      const stepPitch = (d) => { pitchSemitones = Math.round((pitchSemitones + d) * 10) / 10; updatePitchUI(); };
+      wrap.querySelector('#stPitchM05').addEventListener('click', () => stepPitch(-0.5));
+      wrap.querySelector('#stPitchM01').addEventListener('click', () => stepPitch(-0.1));
+      wrap.querySelector('#stPitchP01').addEventListener('click', () => stepPitch(0.1));
+      wrap.querySelector('#stPitchP05').addEventListener('click', () => stepPitch(0.5));
+      wrap.querySelector('#stPitchReset').addEventListener('click', () => { pitchSemitones = 0.0; updatePitchUI(); });
+
+      const stepSpeed = (d) => { playbackSpeed = Math.max(0.1, Math.round((playbackSpeed + d) * 10) / 10); updateSpeedUI(); };
+      wrap.querySelector('#stSpeedM05').addEventListener('click', () => stepSpeed(-0.5));
+      wrap.querySelector('#stSpeedM01').addEventListener('click', () => stepSpeed(-0.1));
+      wrap.querySelector('#stSpeedP01').addEventListener('click', () => stepSpeed(0.1));
+      wrap.querySelector('#stSpeedP05').addEventListener('click', () => stepSpeed(0.5));
+      wrap.querySelector('#stSpeedNoPitch').addEventListener('click', () => { speedChangesPitch = false; updateSpeedUI(); });
+      wrap.querySelector('#stSpeedWithPitch').addEventListener('click', () => { speedChangesPitch = true; updateSpeedUI(); });
+      wrap.querySelector('#stSpeedReset').addEventListener('click', () => { playbackSpeed = 1.0; updateSpeedUI(); });
 
       wrap.querySelector('#stRecStart').addEventListener('click', () => startPwaRecording(track ? track.title : BAND_META[appState.activeBand].name));
       wrap.querySelector('#stRecPause').addEventListener('click', pauseOrResumePwaRecording);
@@ -3937,6 +4007,7 @@
       updateTabs();
       updateLyricsAndMetaUI();
       updatePitchUI();
+      updateSpeedUI();
       renderRecPanel();
     }
 

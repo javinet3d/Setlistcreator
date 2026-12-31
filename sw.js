@@ -1,5 +1,5 @@
 // SetlistManager Service Worker - Offline-First
-const APP_VERSION = '2.8.0';
+const APP_VERSION = '2.10.0';
 const CACHE_NAME = 'setlistmanager-v' + APP_VERSION;
 
 const ESSENTIAL_ASSETS = [
