@@ -408,8 +408,51 @@
 
     .bulk-row {
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 6px;
+    }
+    .credits-card {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: rgba(2, 6, 23, 0.72);
+      border: 1px solid var(--slate-800);
+      border-radius: 10px;
+      padding: 10px;
+      margin-top: 6px;
+    }
+    .credits-logo {
+      width: 58px;
+      height: 58px;
+      border-radius: 12px;
+      background: #ffffff;
+      padding: 4px;
+      object-fit: contain;
+      flex-shrink: 0;
+      border: 1px solid var(--slate-700);
+    }
+    .changelog-box {
+      background: rgba(2, 6, 23, 0.65);
+      border: 1px solid var(--slate-800);
+      border-radius: 10px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+    .changelog-item {
+      border-left: 2px solid var(--emerald-500);
+      padding-left: 8px;
+      font-size: 11.5px;
+      line-height: 1.4;
+      color: var(--slate-300);
+    }
+    .changelog-ver {
+      font-weight: 700;
+      color: var(--emerald-400);
+      font-size: 12px;
     }
     .bulk-btn {
       background: rgba(30, 41, 59, 0.75);
@@ -1000,8 +1043,9 @@
               </div>
             </div>
             <div class="bulk-row">
-              <button id="btnCheckAll" class="bulk-btn">Marcar Todo</button>
-              <button id="btnUncheckAll" class="bulk-btn">Desmarcar Todo</button>
+              <button id="btnCheckAll" class="bulk-btn" title="Marcar todas las canciones">Marcar Todo</button>
+              <button id="btnUncheckAll" class="bulk-btn" title="Desmarcar todas las canciones">Desmarcar</button>
+              <button id="btnShuffleList" class="bulk-btn" style="color:var(--cyan-400); border-color:rgba(34,211,238,0.4);" title="Ordenar las canciones de esta lista aleatoriamente">🔀 Aleatorio</button>
             </div>
           </section>
 
@@ -1020,8 +1064,8 @@
   <script>
     'use strict';
 
-    const APP_VERSION = '2.5.0';
-    const APP_DATE = '23/12/2026';
+    const APP_VERSION = '2.6.0';
+    const APP_DATE = '31/12/2026';
     const LOCAL_STORAGE_KEY = 'setlistmanager_pwa_state_v1';
     const SETTINGS_KEY = 'setlistmanager_pwa_settings_v1';
     const PENDING_OPS_KEY = 'setlistmanager_pwa_pending_ops_v1';
@@ -2088,11 +2132,13 @@
         menu.appendChild(secLists);
 
         const listItems = [
+          ['Duplicar repertorio actual', 'cyan', () => duplicateSetlistById(getActiveBandData().activeSetlistId)],
+          ['Ordenar lista aleatoriamente', 'cyan', () => shuffleActiveSetlist()],
+          ['Administrar Repertorios', 'amber', () => openManageSetlistsModal()],
           ['Importar TXT (1 o varios)', 'emerald', () => document.getElementById('inputTxtFiles').click()],
           ['Exportar lista actual a TXT', '', () => exportCurrentTxt()],
           ['Exportar copia (.json)', 'emerald', () => exportMasterJson()],
           ['Importar copia (.json)', 'cyan', () => document.getElementById('inputJsonFile').click()],
-          ['Administrar Repertorios', 'amber', () => openManageSetlistsModal()],
           ['Imprimir / PDF', '', () => window.print()]
         ];
         listItems.forEach(([label, cls, fn]) => {
@@ -2543,6 +2589,41 @@
       });
     }
 
+    function duplicateSetlistById(sId) {
+      const band = getActiveBandData();
+      if (!band || !band.setlists[sId]) return null;
+      const src = band.setlists[sId];
+      pushUndo();
+      const base = Date.now();
+      const newId = 'list_' + base;
+      const copyTracks = src.tracks.map((t, i) => Object.assign({}, t, { id: base + i + 1 }));
+      const copyName = src.name + ' (Copia)';
+      band.setlists[newId] = { name: copyName, tracks: copyTracks };
+      band.activeSetlistId = newId;
+      expandedComments.clear();
+      mutateState(false, true);
+      showToast('Lista duplicada: ' + copyName);
+      return newId;
+    }
+
+    function shuffleActiveSetlist() {
+      const activeSet = getActiveSetlist();
+      if (!activeSet || activeSet.tracks.length < 2) {
+        showToast('Se necesitan al menos 2 canciones para mezclar.');
+        return;
+      }
+      pushUndo();
+      const arr = activeSet.tracks;
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const tmp = arr[i];
+        arr[i] = arr[j];
+        arr[j] = tmp;
+      }
+      mutateState(false, true);
+      showToast('Lista ordenada aleatoriamente (puedes pulsar Deshacer)');
+    }
+
     // ---- Manage Setlists Modal ----
     function openManageSetlistsModal() {
       clearOverlay();
@@ -2612,16 +2693,9 @@
           dup.className = 'icon-btn ghost';
           dup.title = 'Duplicar lista completa';
           dup.style.color = 'var(--cyan-400)';
-          dup.textContent = '⧉';
+          dup.textContent = '⧉ Duplicar';
           dup.addEventListener('click', () => {
-            pushUndo();
-            const base = Date.now();
-            const newId = 'list_' + base;
-            const copyTracks = s.tracks.map((t, i) => Object.assign({}, t, { id: base + i + 1 }));
-            band.setlists[newId] = { name: s.name + ' (Copia)', tracks: copyTracks };
-            band.activeSetlistId = newId;
-            mutateState(false, true);
-            showToast('Lista duplicada');
+            duplicateSetlistById(sId);
             renderSets();
           });
           row.appendChild(dup);
@@ -2688,7 +2762,7 @@
       backdrop.addEventListener('click', (e) => { if (e.target === backdrop) clearOverlay(); });
     }
 
-    // ---- Help & Version Modal ----
+    // ---- Help, Info & Credits Modal ----
     function openHelpModal() {
       clearOverlay();
       const root = document.getElementById('overlayRoot');
@@ -2700,28 +2774,70 @@
         <div class="modal-header">
           <div style="display:flex; align-items:center; gap:8px;">
             <img src="./ic_app_icon.png" alt="" style="width:28px;height:28px;border-radius:7px;" />
-            <span>Ayuda · SetlistManager</span>
+            <span>Info, Ayuda y Créditos · SetlistManager</span>
           </div>
           <button id="hClose" class="icon-btn ghost">✕</button>
         </div>
         <div class="modal-body" style="font-size:13px; color:var(--slate-300); line-height:1.45;">
-          <p style="margin:0;">Gestor de repertorios 100 % offline-first con login Firebase Auth, control de acceso por banda, panel de administrador y autoguardado para <strong>April Crew</strong>, <strong>Local 13</strong> y <strong>Underground Escape</strong>.</p>
+          <p style="margin:0;">Gestor de repertorios 100 % offline-first con login Firebase Auth (Google y correo), control de acceso por banda, panel de administrador y autoguardado para <strong>April Crew</strong>, <strong>Local 13</strong> y <strong>Underground Escape</strong>.</p>
           <ul style="margin:4px 0; padding-left:18px; display:flex; flex-direction:column; gap:5px;">
-            <li><strong>Login y seguridad:</strong> Configura tu URL y Web API Key de Firebase desde la pantalla de inicio de sesión o el menú (⋮). Las claves se guardan solo en tu navegador.</li>
-            <li><strong>Reordenar:</strong> Mantén pulsado el asa izquierda (⋮⋮) y arrastra. La lista hace scroll automático al acercarte a los bordes sin soltar el tema.</li>
-            <li><strong>Notas / Comentarios:</strong> Pulsa en título, BPM, duración o artista para mostrar u ocultar las notas. Haz <strong>doble clic</strong> en el recuadro de notas para editar.</li>
-            <li><strong>BPM y enlaces:</strong> Texto libre en BPM (ej. <em>120 / 140</em>) y URL de reproducción accesible desde el icono ▶.</li>
-            <li><strong>Zoom con pellizco (pinch):</strong> Pellizca con dos dedos o usa A- / 100% / A+ en el menú.</li>
-            <li><strong>Instalar en Chrome:</strong> Pulsa <em>Instalar</em> en la barra superior o menú ⋮ de Chrome → <em>Instalar aplicación</em>.</li>
+            <li><strong>Login y seguridad:</strong> Configura tu URL, Web API Key y Google Web Client ID en <em>⚙ Firebase</em>. Las claves se guardan únicamente en este navegador.</li>
+            <li><strong>Reordenar y Aleatorio:</strong> Mantén pulsado el asa izquierda (⋮⋮) y arrastra con scroll automático, o pulsa <strong>🔀 Aleatorio</strong> para mezclar la lista (reversible con Deshacer).</li>
+            <li><strong>Duplicar listas:</strong> Desde <em>Gestionar</em> o directamente en el menú (⋮) → <em>Duplicar repertorio actual</em>.</li>
+            <li><strong>Notas, BPM y enlaces:</strong> Pulsa en título, BPM, duración o artista para ver/ocultar notas; haz <strong>doble clic</strong> sobre las notas para editar.</li>
+            <li><strong>Zoom y PWA:</strong> Pellizca con dos dedos (o usa A- / 100% / A+) y pulsa <em>Instalar</em> para añadirla como app en tu dispositivo.</li>
           </ul>
-          <div class="help-meta">
-            <div>Versión de la PWA: <strong>${APP_VERSION}</strong> · Última versión: <strong>${APP_DATE}</strong></div>
-            <div>Service Worker activo: <strong id="swActiveName">Comprobando...</strong></div>
+
+          <div style="font-size:11px; font-weight:700; color:var(--amber-300); margin-top:4px; letter-spacing:0.03em;">HISTORIAL DE VERSIONES</div>
+          <div class="changelog-box">
+            <div class="changelog-item">
+              <div class="changelog-ver">v2.6.0 (31/12/2026) — Info, Duplicado rápido y Aleatorio</div>
+              Logo de Javinet3D e historial completo de versiones en Info y Créditos, acceso directo para duplicar repertorios y botón 🔀 Aleatorio para mezclar canciones con soporte para Deshacer.
+            </div>
+            <div class="changelog-item">
+              <div class="changelog-ver">v2.5.0 (23/12/2026) — Inicio de sesión con Google</div>
+              Botón «Continuar con Google (Gmail)» mediante Google Identity Services con carga dinámica offline-safe y configuración local de Google Web Client ID.
+            </div>
+            <div class="changelog-item">
+              <div class="changelog-ver">v2.4.0 (23/12/2026) — Réplica completa del APK + Logos</div>
+              Pantalla de Login completa, logos oficiales de la app y de cada grupo (avatares y marcas de agua), control de acceso por banda, solicitudes y panel de administrador de 3 pestañas.
+            </div>
+            <div class="changelog-item">
+              <div class="changelog-ver">v2.3.0 (23/12/2026) — Firebase Auth y Sincronización segura</div>
+              Integración REST con Firebase Auth y Realtime Database sin claves embebidas en el código de GitHub, con cola de sincronización pendiente.
+            </div>
+            <div class="changelog-item">
+              <div class="changelog-ver">v2.2.0 (23/12/2026) — Progressive Web App (PWA)</div>
+              Traslado completo a PWA instalable en HTML/CSS/JS puro, con Service Worker offline-first, caché local y funcionamiento en modo avión.
+            </div>
+            <div class="changelog-item">
+              <div class="changelog-ver">v2.1.1 — Mejoras de edición, BPM y arrastre (Android)</div>
+              Iconos compactos, enlaces de reproducción (▶), menú desplegable por canción, editor a pantalla completa con aviso al descartar, BPM en texto libre con tooltip, doble clic en notas para editar, duplicado de listas y scroll automático controlado al arrastrar.
+            </div>
+            <div class="changelog-item">
+              <div class="changelog-ver">v2.0.0 — Nube Firebase, permisos y offline (Android)</div>
+              Autenticación por usuario, permisos por banda, panel de administrador, autoguardado con indicador de nube, zoom con pellizco (pinch) y pila de Deshacer (Undo).
+            </div>
+            <div class="changelog-item">
+              <div class="changelog-ver">v1.0.0 — Versión inicial</div>
+              Gestión básica de repertorios para April Crew, Local 13 y Underground Escape, cálculo de tiempos en escenario y total, marcado de canciones, importar/exportar TXT y JSON e impresión PDF.
+            </div>
+          </div>
+
+          <div class="credits-card">
+            <img src="./logo_javinet3d.png" alt="Javinet3D" class="credits-logo" />
+            <div style="display:flex; flex-direction:column; gap:3px; min-width:0;">
+              <div style="color:var(--emerald-400); font-weight:800; font-size:13.5px;">Made with AI by Javinet3D</div>
+              <div style="font-size:11px; color:var(--slate-400);">SetlistManager · PWA v<strong>${APP_VERSION}</strong> (${APP_DATE})</div>
+              <div style="font-size:11px; color:var(--slate-400);">Service Worker: <strong id="swActiveName" style="color:var(--slate-200);">Comprobando...</strong></div>
+            </div>
+          </div>
+
+          <div class="help-meta" style="margin-top:2px; border-top:none; padding-top:0;">
             <div id="swMismatchWarn" class="help-warn hidden"></div>
-            <div style="margin-top:6px;">
+            <div style="margin-top:4px;">
               <button id="btnCheckUpdate" class="icon-btn">Buscar actualización</button>
             </div>
-            <div style="margin-top:8px; color:var(--emerald-400); font-weight:700;">Made with AI by Javinet3D</div>
           </div>
         </div>
         <div class="modal-footer">
@@ -3135,6 +3251,8 @@
         s.tracks.forEach((t) => { t.checked = false; });
         mutateState(false, true);
       });
+
+      document.getElementById('btnShuffleList').addEventListener('click', shuffleActiveSetlist);
 
       document.getElementById('btnUndo').addEventListener('click', undoLast);
       document.getElementById('btnSaveCloud').addEventListener('click', () => {
