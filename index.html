@@ -1080,7 +1080,7 @@
   <script>
     'use strict';
 
-    const APP_VERSION = '2.7.0';
+    const APP_VERSION = '2.8.0';
     const APP_DATE = '31/12/2026';
     const LOCAL_STORAGE_KEY = 'setlistmanager_pwa_state_v1';
     const SETTINGS_KEY = 'setlistmanager_pwa_settings_v1';
@@ -1217,8 +1217,40 @@
       return 180;
     }
 
+    const DEFAULT_LINK_LABELS = ['Estudio', 'Grabada', 'Directo', 'Ensayo', 'Acústico', 'Backing Track', 'Otro'];
+
+    function getTrackLinks(track) {
+      if (!track) return [];
+      const arr = Array.isArray(track.links)
+        ? track.links.map((x) => ({ label: String((x && x.label) || 'Estudio').trim() || 'Estudio', url: String((x && x.url) || '').trim() })).filter((x) => x.url)
+        : [];
+      if (arr.length > 0) return arr;
+      const leg = String(track.link || '').trim();
+      return leg ? [{ label: 'Estudio', url: leg }] : [];
+    }
+
+    function extractDriveFileId(rawUrl) {
+      const u = String(rawUrl || '').trim();
+      const patterns = [
+        /drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/i,
+        /drive\.google\.com\/open\?id=([a-zA-Z0-9_-]+)/i,
+        /drive\.google\.com\/uc\?.*id=([a-zA-Z0-9_-]+)/i,
+        /drive\.usercontent\.google\.com\/download\?.*id=([a-zA-Z0-9_-]+)/i
+      ];
+      for (const p of patterns) {
+        const m = u.match(p);
+        if (m && m[1]) return m[1];
+      }
+      return null;
+    }
+
     function normalizeTrack(t, fallbackId) {
       const bpmRaw = t && t.bpm != null ? String(t.bpm).trim() : '';
+      const legacyLink = String((t && (t.link || t.url)) || '').trim();
+      const rawLinks = Array.isArray(t && t.links)
+        ? t.links.map((x) => ({ label: String((x && x.label) || 'Estudio').trim() || 'Estudio', url: String((x && x.url) || '').trim() })).filter((x) => x.url)
+        : [];
+      const finalLinks = rawLinks.length > 0 ? rawLinks : (legacyLink ? [{ label: 'Estudio', url: legacyLink }] : []);
       return {
         id: Number(t && t.id) || fallbackId || Date.now(),
         title: String((t && t.title) || 'Tema sin título'),
@@ -1226,7 +1258,8 @@
         duration: Math.max(0, Number(t && t.duration) || 180),
         checked: t && typeof t.checked === 'boolean' ? t.checked : true,
         comments: String((t && (t.comments || t.comentarios)) || ''),
-        link: String((t && (t.link || t.url)) || ''),
+        link: finalLinks.length > 0 ? finalLinks[0].url : legacyLink,
+        links: finalLinks,
         bpm: (bpmRaw && bpmRaw !== '0' && bpmRaw !== 'null') ? bpmRaw : ''
       };
     }
@@ -1833,7 +1866,7 @@
         const right = document.createElement('div');
         right.className = 'track-right';
 
-        if (track.link && track.link.trim()) {
+        if (getTrackLinks(track).length > 0) {
           const playBtn = document.createElement('button');
           playBtn.className = 'row-action-btn play';
           playBtn.title = 'Reproducir versión enlazada';
@@ -2032,7 +2065,7 @@
         b.addEventListener('click', () => { clearOverlay(); toggleComments(track.id); });
         menu.appendChild(b);
       }
-      if (track.link && track.link.trim()) {
+      if (getTrackLinks(track).length > 0) {
         const b = document.createElement('button');
         b.className = 'dropdown-item emerald';
         b.textContent = 'Reproducir';
@@ -2475,12 +2508,16 @@
     function openTrackEditor(track) {
       clearOverlay();
       const isEdit = !!track;
+      const existingLinks = isEdit ? getTrackLinks(track) : [];
+      const initLinks = existingLinks.length > 0 ? existingLinks.map((x) => ({ label: x.label, url: x.url })) : [{ label: 'Estudio', url: '' }];
+      let draftLinks = initLinks.map((x) => ({ label: x.label, url: x.url }));
+
       const init = {
         title: isEdit ? track.title : '',
         artist: isEdit ? track.artist : '',
         bpm: isEdit ? (track.bpm || '') : '',
         duration: isEdit ? formatMMSS(track.duration) : '03:30',
-        link: isEdit ? (track.link || '') : '',
+        linksJson: JSON.stringify(initLinks),
         comments: isEdit ? (track.comments || '') : ''
       };
 
@@ -2512,10 +2549,15 @@
               <input id="edDur" class="field-input" type="text" placeholder="03:30" />
             </div>
           </div>
+
           <div class="field-group">
-            <label class="field-label">Link / URL de la versión</label>
-            <input id="edLink" class="field-input" type="url" placeholder="https://youtu.be/... o Spotify" />
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <label class="field-label">ENLACES / VERSIONES (URL, Google Drive o Archivo Local)</label>
+              <button id="edAddLinkBtn" type="button" class="icon-btn ghost" style="color:var(--emerald-400); font-size:11.5px; padding:2px 6px;">+ Añadir versión</button>
+            </div>
+            <div id="edLinksContainer" style="display:flex; flex-direction:column; gap:6px;"></div>
           </div>
+
           <div class="field-group" style="flex:1; display:flex; flex-direction:column;">
             <label class="field-label">Comentarios / Notas</label>
             <textarea id="edComments" class="field-textarea" placeholder="Anotaciones, letras, tonos, estructura..."></textarea>
@@ -2528,22 +2570,103 @@
       const fArtist = wrap.querySelector('#edArtist');
       const fBpm = wrap.querySelector('#edBpm');
       const fDur = wrap.querySelector('#edDur');
-      const fLink = wrap.querySelector('#edLink');
       const fComments = wrap.querySelector('#edComments');
+      const linksCont = wrap.querySelector('#edLinksContainer');
 
       fTitle.value = init.title;
       fArtist.value = init.artist;
       fBpm.value = init.bpm;
       fDur.value = init.duration;
-      fLink.value = init.link;
       fComments.value = init.comments;
+
+      const renderDraftLinks = () => {
+        linksCont.innerHTML = '';
+        draftLinks.forEach((item, idx) => {
+          const card = document.createElement('div');
+          card.style.cssText = 'background:var(--slate-900); border:1px solid var(--slate-800); border-radius:8px; padding:8px; display:flex; flex-direction:column; gap:6px;';
+          const topRow = document.createElement('div');
+          topRow.style.cssText = 'display:flex; gap:6px; align-items:center;';
+
+          const sel = document.createElement('select');
+          sel.className = 'setlist-select';
+          sel.style.flex = '1';
+          DEFAULT_LINK_LABELS.forEach((lbl) => {
+            const o = document.createElement('option');
+            o.value = lbl;
+            o.textContent = lbl;
+            if (lbl === item.label) o.selected = true;
+            sel.appendChild(o);
+          });
+          sel.addEventListener('change', (e) => { draftLinks[idx].label = e.target.value; });
+
+          const pickBtn = document.createElement('button');
+          pickBtn.type = 'button';
+          pickBtn.className = 'icon-btn';
+          pickBtn.style.cssText = 'color:var(--cyan-400); border-color:rgba(34,211,238,0.45);';
+          pickBtn.textContent = '📁 Archivo';
+          pickBtn.addEventListener('click', () => {
+            const inp = document.getElementById('inputAudioFile');
+            inp.onchange = async (e) => {
+              const f = (e.target.files || [])[0];
+              inp.value = '';
+              if (!f) return;
+              const recId = 'local_' + Date.now();
+              await saveRecordingToDb({
+                id: recId,
+                name: f.name,
+                mimeType: f.type || 'audio/mpeg',
+                durationSec: 0,
+                size: f.size,
+                createdAt: Date.now(),
+                blob: f
+              }).catch(() => {});
+              draftLinks[idx].url = 'local-audio://' + recId;
+              renderDraftLinks();
+              showToast('Archivo guardado offline: ' + f.name);
+            };
+            inp.click();
+          });
+
+          topRow.append(sel, pickBtn);
+          if (draftLinks.length > 1) {
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'icon-btn ghost';
+            delBtn.style.color = 'var(--rose-400)';
+            delBtn.textContent = '🗑';
+            delBtn.addEventListener('click', () => {
+              draftLinks.splice(idx, 1);
+              renderDraftLinks();
+            });
+            topRow.appendChild(delBtn);
+          }
+
+          const urlInp = document.createElement('input');
+          urlInp.type = 'text';
+          urlInp.className = 'field-input';
+          urlInp.style.padding = '8px 10px';
+          urlInp.placeholder = 'URL, enlace Google Drive o selecciona archivo...';
+          urlInp.value = item.url;
+          urlInp.addEventListener('input', (e) => { draftLinks[idx].url = e.target.value; });
+
+          card.append(topRow, urlInp);
+          linksCont.appendChild(card);
+        });
+      };
+
+      renderDraftLinks();
+      wrap.querySelector('#edAddLinkBtn').addEventListener('click', () => {
+        const nextLbl = DEFAULT_LINK_LABELS[draftLinks.length] || 'Otro';
+        draftLinks.push({ label: nextLbl, url: '' });
+        renderDraftLinks();
+      });
 
       const hasChanges = () =>
         fTitle.value !== init.title ||
         fArtist.value !== init.artist ||
         fBpm.value !== init.bpm ||
         fDur.value !== init.duration ||
-        fLink.value !== init.link ||
+        JSON.stringify(draftLinks) !== init.linksJson ||
         fComments.value !== init.comments;
 
       const closeEditor = () => {
@@ -2580,12 +2703,17 @@
         if (!activeSet) return;
         pushUndo();
         const durSec = parseDuration(fDur.value);
+        const finalLinks = draftLinks
+          .map((x) => ({ label: (x.label || 'Estudio').trim() || 'Estudio', url: (x.url || '').trim() }))
+          .filter((x) => x.url);
+        const primaryUrl = finalLinks.length > 0 ? finalLinks[0].url : '';
         if (isEdit) {
           track.title = cleanTitle;
           track.artist = fArtist.value.trim();
           track.bpm = fBpm.value.trim();
           track.duration = durSec;
-          track.link = fLink.value.trim();
+          track.link = primaryUrl;
+          track.links = finalLinks;
           track.comments = fComments.value.trim();
         } else {
           activeSet.tracks.push({
@@ -2595,7 +2723,8 @@
             bpm: fBpm.value.trim(),
             duration: durSec,
             checked: true,
-            link: fLink.value.trim(),
+            link: primaryUrl,
+            links: finalLinks,
             comments: fComments.value.trim()
           });
         }
@@ -2806,6 +2935,10 @@
 
           <div style="font-size:11px; font-weight:700; color:var(--amber-300); margin-top:4px; letter-spacing:0.03em;">HISTORIAL DE VERSIONES</div>
           <div class="changelog-box">
+            <div class="changelog-item">
+              <div class="changelog-ver">v2.8.0 (31/12/2026) — Google Drive, Múltiples Versiones y Selector Local</div>
+              Soporte para múltiples enlaces/versiones por canción (Estudio, Grabada, Directo, Ensayo, Acústico, Backing Track) con selector desplegable, selector de archivos de audio locales guardados offline en IndexedDB y soporte de descarga de enlaces de Google Drive.
+            </div>
             <div class="changelog-item">
               <div class="changelog-ver">v2.7.0 (31/12/2026) — Grabadora 192k y Reproductor DSP</div>
               Grabadora de audio a 192 kbps con guardado offline en IndexedDB, Wake Lock, Pausa/Reanudar/Parar y reproductor integrado con lector ID3 (letras), BPM, acorde dominante en tiempo real y entonación (pitch-shift) sin cambiar la velocidad.
@@ -3035,6 +3168,20 @@
         });
       } catch (_) {
         return [];
+      }
+    }
+
+    async function getRecordingByIdFromDb(id) {
+      try {
+        const db = await openAudioDb();
+        return await new Promise((resolve, reject) => {
+          const tx = db.transaction(AUDIO_STORE, 'readonly');
+          const req = tx.objectStore(AUDIO_STORE).get(id);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => reject(req.error);
+        });
+      } catch (_) {
+        return null;
       }
     }
 
@@ -3364,6 +3511,10 @@
               <button id="stPickFile" class="icon-btn" style="flex:1; color:var(--cyan-400); border-color:rgba(34,211,238,0.45);">Cargar MP3 / Audio</button>
               <button id="stOpenExt" class="icon-btn hidden" style="flex:1; color:var(--emerald-400); border-color:rgba(16,185,129,0.45);">Abrir link externo ↗</button>
             </div>
+            <div id="stVersionWrap" class="hidden" style="display:flex; align-items:center; gap:6px;">
+              <span style="font-size:10.5px; font-weight:700; color:var(--emerald-400);">VERSIÓN:</span>
+              <select id="stVersionSelect" class="setlist-select" style="flex:1;"></select>
+            </div>
             <div id="stPlayerWarn" class="help-warn hidden"></div>
             <input id="stSeek" type="range" min="0" max="100" value="0" style="width:100%; accent-color:var(--emerald-500);" />
             <div style="display:flex; justify-content:space-between; font-family:ui-monospace,monospace; font-size:11px; color:var(--slate-400);">
@@ -3659,11 +3810,56 @@
         inp.click();
       });
 
-      if (track && track.link && track.link.trim()) {
+      const trackLinks = getTrackLinks(track);
+      let activeExtUrl = '';
+
+      async function loadVersionLink(tl) {
+        if (!tl || !tl.url) return;
+        const raw = tl.url.trim();
+        const warn = wrap.querySelector('#stPlayerWarn');
         const extBtn = wrap.querySelector('#stOpenExt');
+        warn.classList.add('hidden');
+        activeExtUrl = raw;
+
+        if (raw.startsWith('local-audio://')) {
+          extBtn.classList.add('hidden');
+          const recId = raw.replace('local-audio://', '');
+          const rec = await getRecordingByIdFromDb(recId);
+          if (rec && rec.blob) {
+            loadBlobIntoPlayer(rec.blob, (track ? track.title : rec.name) + ' (' + tl.label + ')');
+          } else {
+            warn.textContent = 'No se encontró el archivo local en este navegador. Vuelve a seleccionarlo en Editar canción.';
+            warn.classList.remove('hidden');
+          }
+          return;
+        }
+
         extBtn.classList.remove('hidden');
-        extBtn.addEventListener('click', () => openExternalLink(track.link));
-        const normUrl = /^https?:\/\//i.test(track.link.trim()) ? track.link.trim() : 'https://' + track.link.trim();
+        const driveId = extractDriveFileId(raw);
+        if (driveId) {
+          warn.textContent = 'Intentando descargar temporalmente desde Google Drive...';
+          warn.classList.remove('hidden');
+          const dlUrl = 'https://drive.usercontent.google.com/download?id=' + encodeURIComponent(driveId) + '&export=download&confirm=t';
+          try {
+            const res = await fetch(dlUrl);
+            if (res.ok) {
+              const ct = (res.headers.get('content-type') || '').toLowerCase();
+              if (!ct.includes('text/html')) {
+                const blob = await res.blob();
+                if (blob.size > 2048) {
+                  warn.classList.add('hidden');
+                  loadBlobIntoPlayer(blob, (track ? track.title : 'Google Drive') + ' (' + tl.label + ')');
+                  return;
+                }
+              }
+            }
+          } catch (_) {}
+          warn.textContent = 'Google Drive bloquea la descarga directa desde el navegador web (CORS). Pulsa "Abrir link externo ↗" para descargarlo o usa la app Android APK (que lo descarga automáticamente).';
+          warn.classList.remove('hidden');
+          return;
+        }
+
+        const normUrl = /^https?:\/\//i.test(raw) ? raw : 'https://' + raw;
         if (/\.(mp3|m4a|wav|ogg|flac|aac)(\?.*)?$/i.test(normUrl)) {
           audioEl.src = normUrl;
           ensureAudioGraph();
@@ -3672,10 +3868,32 @@
             .then((ab) => { if (ab) { id3Meta = parseId3FromArrayBuffer(ab); updateLyricsAndMetaUI(); } })
             .catch(() => {});
         } else {
-          const warn = wrap.querySelector('#stPlayerWarn');
-          warn.textContent = 'El enlace asociado parece una plataforma web (YouTube/Spotify). Ábrelo externamente o pulsa "Cargar MP3 / Audio" para usar afinación, acordes e ID3.';
+          warn.textContent = 'El enlace (' + tl.label + ') parece una plataforma web (YouTube/Spotify). Ábrelo externamente o pulsa "Cargar MP3 / Audio" para usar afinación, acordes e ID3.';
           warn.classList.remove('hidden');
         }
+      }
+
+      wrap.querySelector('#stOpenExt').addEventListener('click', () => {
+        if (activeExtUrl) openExternalLink(activeExtUrl);
+      });
+
+      if (trackLinks.length > 0) {
+        const vWrap = wrap.querySelector('#stVersionWrap');
+        const vSel = wrap.querySelector('#stVersionSelect');
+        vWrap.classList.remove('hidden');
+        vSel.innerHTML = '';
+        trackLinks.forEach((tl, idx) => {
+          const opt = document.createElement('option');
+          opt.value = String(idx);
+          const tag = tl.url.startsWith('local-audio://') ? ' (Archivo local)' : (extractDriveFileId(tl.url) ? ' (Google Drive)' : '');
+          opt.textContent = tl.label + tag;
+          vSel.appendChild(opt);
+        });
+        vSel.addEventListener('change', (e) => {
+          const idx = parseInt(e.target.value, 10) || 0;
+          if (trackLinks[idx]) loadVersionLink(trackLinks[idx]);
+        });
+        loadVersionLink(trackLinks[0]);
       }
 
       wrap.querySelector('#stPlayPause').addEventListener('click', () => {

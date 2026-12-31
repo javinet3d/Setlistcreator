@@ -1,5 +1,5 @@
 // SetlistManager Service Worker - Offline-First
-const APP_VERSION = '2.7.0';
+const APP_VERSION = '2.8.0';
 const CACHE_NAME = 'setlistmanager-v' + APP_VERSION;
 
 const ESSENTIAL_ASSETS = [
@@ -59,7 +59,9 @@ function isExternalApi(url) {
     host.includes('securetoken.googleapis.com') ||
     host.includes('firestore.googleapis.com') ||
     host.includes('script.google.com') ||
-    host.includes('accounts.google.com')
+    host.includes('accounts.google.com') ||
+    host.includes('drive.google.com') ||
+    host.includes('googleusercontent.com')
   ) {
     return true;
   }
